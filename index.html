@@ -643,7 +643,7 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.23-19';   // raise it together with the cache name in sw.js
+const APP_VERSION = '2026.12.23-20';   // raise it together with the cache name in sw.js
 const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
@@ -1422,7 +1422,7 @@ ACT.saveplan = () => {
 };
 
 /* ------------------------------------------------------------------ first run and Settings */
-const LOGO = '<svg class="logo" viewBox="200 200 624 624" aria-hidden="true"><defs><mask id="lg" maskUnits="userSpaceOnUse" x="200" y="200" width="624" height="624"><path d="M232 792V638A406 406 0 0 1 638 232H792V792Z" fill="#fff"/><g fill="none" stroke="#000"><path d="M361 1100V638A277 277 0 0 1 638 361H1100" stroke-width="38"/><path d="M509 1100V638A129 129 0 0 1 638 509H1100" stroke-width="38"/><path d="M200 660H509" stroke-width="44"/></g></mask></defs><path d="M200 200H824V824H200Z" fill="var(--act)" mask="url(#lg)"/></svg>';
+const LOGO = '<svg class="logo" viewBox="200 200 624 624" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD166"/><stop offset="1" stop-color="#F2709C"/></linearGradient></defs><path d="M276 436H748A34 34 0 0 1 782 470V552A34 34 0 0 1 748 586H631A34 34 0 0 0 597 620V782A34 34 0 0 1 563 816H461A34 34 0 0 1 427 782V620A34 34 0 0 0 393 586H276A34 34 0 0 1 242 552V470A34 34 0 0 1 276 436Z" fill="currentColor"/><circle cx="512" cy="306" r="98" fill="url(#lg)"/></svg>';
 PAGES.hello = () => ({ title: 'Training', html: `<div class="hello">${LOGO}<h1>Recovery, strain, sleep, food and your next race</h1><p>Your data lives on this phone and in your own Google Sheet. Nobody else sees it.</p>
   <button class="btn" data-a="sheet" data-s="connect">Connect my sheet</button><div class="btns" style="margin-top:10px"><button class="btn sec" data-a="pickfile">Open a file</button><button class="btn sec" data-a="demo">See an example</button></div>
   <button class="btn bad" style="color:var(--muted);margin-top:8px" data-a="startempty">Start empty</button></div>` });
