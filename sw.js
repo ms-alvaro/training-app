@@ -3,7 +3,7 @@
    and, when online, refreshes that copy in the background. It tells the open app
    which version it got; if it is another one, the app reloads itself as soon as you are not typing ("Updating the app…").
    Calls to Google (Apps Script) never go through this cache. */
-const C = 'training-2026.12.23-22';
+const C = 'training-2026.12.24-1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.png', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

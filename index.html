@@ -46,7 +46,7 @@
 body{background:var(--sky)}                       /* iOS paints the strip behind the clock with this colour, read once when the page loads */
 body::before{content:"";position:fixed;inset:0 0 -120px;background:linear-gradient(var(--sky),var(--bg) 620px);z-index:-1;pointer-events:none}
 html,body{margin:0;color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
-html{scroll-padding:70px 0 110px}
+html{scroll-padding:70px 0 110px;overscroll-behavior-y:contain}      /* Android: no reload of its own when the page is pulled down */
 html:has(#sheet.on){overflow:hidden}
 ::selection{background:color-mix(in srgb,var(--strain) 45%,transparent)}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
@@ -293,6 +293,18 @@ nav button.on{color:var(--text)}
 #sheet .list,#sheet .card{background:none;padding:0;margin:0}
 #sheet .foot{position:sticky;bottom:calc(-1*(var(--sab) + 18px));background:var(--card);margin:16px -16px calc(-1*(var(--sab) + 18px));padding:10px 16px calc(var(--sab) + 14px);display:flex;gap:10px;z-index:3}
 #sheet .rng i{border-color:var(--card)}
+/* pulled down to read Garmin: one thin ring in the colour of the text. --p: how much of it, 0 to 1 */
+#pull{--p:0;height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:height .28s cubic-bezier(.2,.8,.2,1)}
+#pull.on{transition:none}
+#pull>div{position:relative;flex:none;width:26px;height:26px;transition:transform .2s}#pull.go>div,#pull.ok>div{transform:translateY(-10px)}      /* up a little, to make room for the words */
+#pull [role=status]{position:absolute;top:34px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;line-height:16px;color:var(--muted);opacity:0;transition:opacity .2s}      /* while the finger pulls, the ring says it all: the words are for the screen reader */
+#pull.go [role=status],#pull.ok [role=status]{opacity:1}
+.pr{position:absolute;inset:0;opacity:calc(var(--p)*1.6)}
+.pr::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--text) calc(var(--p)*360deg),var(--track) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.pr svg{position:absolute;inset:6px;width:14px;height:14px;fill:none;stroke:var(--text);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
+#pull.go .pr{animation:pr .9s linear infinite}@keyframes pr{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+#pull.go .pr::before{background:conic-gradient(var(--track) 15%,var(--text))}
+#pull.ok svg{stroke-dashoffset:0;transition:stroke-dashoffset .35s .05s ease-out}
 #upd{position:fixed;inset:0;z-index:19;width:100%;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 55%,transparent) 96px);display:flex;align-items:flex-start;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 62px)}#upd:active{opacity:1}
 #upd span{display:inline-flex;align-items:center;gap:8px;background:var(--act);color:var(--on-act);border-radius:17px;min-height:34px;padding:0 14px;font-size:13px;font-weight:600}
 #upd i{width:12px;height:12px;border-radius:50%;border:2px solid;border-right-color:transparent;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
@@ -322,6 +334,7 @@ button:not(:disabled):active{opacity:.6}
 <body>
 <div id="app">
 <header><div class="bar" id="bar"></div></header>
+<div id="pull"><div><span class="pr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg></span><span role="status"></span></div></div>
 <main tabindex="-1"></main>
 <div class="dock" id="dock"><nav aria-label="Sections">
 <button data-a="tab" data-p="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
@@ -664,7 +677,7 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.23-22';   // raise it together with the cache name in sw.js
+const APP_VERSION = '2026.12.24-1';   // raise it together with the cache name in sw.js
 const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
@@ -748,7 +761,7 @@ async function syncNow(manual) {
     const changed = JSON.stringify(db) !== before; if (changed) { DB = db; M = null; }
     saveLS(LS.db, DB); saveLS(LS.dirty, DIRTY); saveLS('tr.cfg', CONN);
     if (changed && !document.querySelector('#sheet.on')) render(true);
-    if (manual) toast('Up to date');
+    if (manual) toast('Synced with your sheet');
   } catch (e) {
     CONN.lastError = e.name === 'TypeError' || e.name === 'TimeoutError' || e.name === 'AbortError' ? (navigator.onLine === false ? 'No connection' : 'Could not reach the sheet') : e.message;
     saveLS('tr.cfg', CONN); if (manual) toast(CONN.lastError);
@@ -1018,7 +1031,7 @@ const lastOf = (k, d, n = 60) => { for (let i = 0; i < n; i++) { const x = addDa
 function tile(k) {
   const slow = SLOW.includes(k), here_ = mv(k, day), l = slow ? lastOf(k, day, 400) : here_ === null && isToday() ? lastOf(k, day, 8) : null, v = l ? l.v : here_, u = usualOf(k, day);      // while today has not arrived, the last one with its date
   if (v === null && !live('days').some(r => has(r[k])) && !MET[k].get && !live('body').some(r => has(r[k]))) return '';
-  const sub = l ? dayName(l.d) : !counts(k, day) ? 'so far' : versus(v, u, MET[k].b);
+  const sub = l ? dayName(l.d) : !counts(k, day) ? 'last reading' : versus(v, u, MET[k].b);
   return `<button class="row" data-a="go" data-p="trend" data-v="${k}"><span class="g"><span class="t">${MET[k].n}</span>${u && !slow ? `<span class="s">${usualText(k, u)}</span>` : ''}</span><span class="v">${v === null ? '<span>No data</span>' : `<b class="${l && !slow ? 'muted' : ''}">${mu(k, v)}</b><span>${sub}</span>`}</span>${go_}</button>`;
 }
 
@@ -1030,7 +1043,8 @@ function dials(d) {
   ${one('recovery', 'Recovery', r && r.pct !== null ? `${r.pct}<small>%</small>` : '--', ring(r && r.pct ? r.pct / 100 : 0, bandVar(r)))}
   ${one('strain', 'Strain', st !== null ? N(st, 1) : '--', ring(st ? st / 21 : 0, 'var(--strain)', tg ? [tg.lo / 21, tg.hi / 21] : null))}</div>`;
 }
-const nowText = r => r.pct === null ? r.nonight ? 'The watch did not measure last night, so there is no recovery today.' : `Learning your usual values. ${plural(Math.max(1, r.missing), 'more night')} and your recovery will be here.` : '';
+const pullTip = () => connected() ? ' Pull this page down to read Garmin.' : '';
+const nowText = r => r.pct === null ? r.nonight ? `Last night is not here, so there is no recovery yet.${pullTip()}` : `Learning your usual values. ${plural(Math.max(1, r.missing), 'more night')} and your recovery will be here.` : '';
 /** Changes a session for an easy run, or moves it, straight from the advice. */
 const swapBtns = s => `<div class="pills" style="margin-top:10px"><button class="pill" data-a="makeeasy" data-v="${esc(s.id)}">Make it easy</button><button class="pill" data-a="movses" data-v="${esc(s.id)}" data-n="1">Move it a day</button></div>`;
 ACT.makeeasy = d => { const was = { ...DB.sessions[d.v] }; put('sessions', { id: d.v, kind: 'easy', ...usualSes('easy'), ord: 'own' }); render(true); toast('Now an easy run', 'Undo', () => { put('sessions', was); render(true); }); };
@@ -1042,7 +1056,7 @@ function coach(d) {
   if (race && !a.ill) return m.doneBy(race) ? say(`${race.title} done${rr && n0(rr.result) ? ` in ${fmtTime(+rr.result)}${n0(rr.goal) ? `, goal ${fmtTime(+rr.goal)}` : ''}` : ''}. Strain ${N(st, 1)}.`, now ? 'Sleep and food come first now.' : '') : say(`Race day: ${race.title}.`, race.detail);
   if (now && a.ill) return say(a.fix);
   if (now && next) return say(`${next.title} is tomorrow. Rest, eat well and go to bed early.`, a.fix);
-  if (!r) { const l = m.lastDay('hrv'); return isToday() ? `<p>Last night is not here yet.</p><p>${l ? `Latest night from the watch: ${dayName(l)}.` : 'It arrives when your Garmin syncs with the sheet.'}</p>` : `<p>No data from the watch that day.</p>`; }
+  if (!r) { const l = m.lastDay('hrv'); return isToday() ? `<p>Last night is not here yet.</p><p>${l ? `Latest night from the watch: ${dayName(l)}.${pullTip()}` : connected() ? pullTip().trim() : 'It arrives when your Garmin syncs with the sheet.'}</p>` : `<p>No data from the watch that day.</p>`; }
   if (r.pct === null) return say(now ? nowText(r) : 'No recovery that day.');
   if (!now) return say(`${BAND[r.band]} recovery that morning.${tg && st !== null ? ` Strain ${N(st, 1)}, with ${tg.lo} to ${tg.hi} as the target.` : ''}`, a.good);
   let s = { rest: { high: 'Well recovered, and the plan has rest today.', medium: 'The plan has rest today, and it fits.', low: 'Your body asks for the rest the plan has today.' }, low: { low: 'Your body asks for less than the plan has today.' }, plan: { high: 'Your body is ready for what the plan has today.', medium: 'You can do what the plan has today, without forcing.', low: 'Take what the plan has today very easy.' } }[tg.why];
@@ -1130,7 +1144,7 @@ function whyRecovery(r) {
 }
 PAGES.recovery = () => {
   const m = metrics(), r = m.recovery(day), ok = r && r.pct !== null, a = m.advice(day), s = m.sleep(day), resp = rangeRow('resp', day) + rangeRow('skin_temp', day);
-  return { title: 'Recovery', day: true, html: `<div class="big">${big(ok ? r.pct : '--', ok ? '%' : '', ok ? r.pct / 100 : 0, bandVar(r))}<p>${ok ? `<b>${BAND[r.band]} recovery</b>` : ''}${esc(ok ? (a.ill ? a.fix : whyRecovery(r)) : r ? nowText(r) : isToday() ? 'Last night is not here yet.' : 'No data from the watch for that morning.')}</p></div>
+  return { title: 'Recovery', day: true, html: `<div class="big">${big(ok ? r.pct : '--', ok ? '%' : '', ok ? r.pct / 100 : 0, bandVar(r))}<p>${ok ? `<b>${BAND[r.band]} recovery</b>` : ''}${esc(ok ? (a.ill ? a.fix : whyRecovery(r)) : r ? nowText(r) : isToday() ? 'Last night is not here yet.' + pullTip() : 'No data from the watch for that morning.')}</p></div>
   ${ok ? `<h2>What made it</h2><div class="list">${['hrv', 'rhr'].filter(k => r.parts.some(p => p.k === k)).map(k => rangeRow(k, day)).join('')}${s && r.parts.some(p => p.k === 'sleep') ? `<button class="row" data-a="go" data-p="sleep"><span class="g"><span class="t">Sleep performance</span><span class="s">${fmtH(s.h)} of ${fmtH(s.need.total)} needed</span></span><span class="v"><b>${s.pct}<small>%</small></b></span>${go_}</button>` : ''}</div>${resp ? `<h2>Also last night</h2><div class="list">${resp}</div>` : ''}` : ''}
   <h2>Last 14 days${more('trend', 'recovery', 'Trend')}</h2><div class="card">${bars(lastN(day, 14, 'recovery').map((p, i) => ({ l: String(+p.d.slice(8)), v: p.v, on: i === 13, col: bandVar(m.recovery(p.d)), tip: `<b>${p.v === null ? '--' : p.v + '%'}</b><br>${longDay(p.d)}` })), { max: 100, label: 'Recovery, last 14 days', fmt: v => Math.round(v) })}<div class="lg"><span><i style="background:var(--hi)"></i>High, 67 or more</span><span><i style="background:var(--mid)"></i>Medium, 34 to 66</span><span><i style="background:var(--lo)"></i>Low</span></div></div>
   <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>HRV (60%) and resting heart rate (25%) are compared with your own last 30 days, and sleep (15%) with a good night. Breathing and skin temperature do not count, they only warn of illness. An ordinary day for you gives about 60%. WHOOP keeps its formula private; this one uses the same inputs and colours, with your Garmin data, so the figure will not be identical.</p></details></div>` };
@@ -1139,7 +1153,7 @@ PAGES.strain = () => {
   const m = metrics(), st = m.strain(day), tg = m.strainTarget(day), L = m.dayLoad(day), acts = m.actsOn(day), z = m.zones(day, day), zt = z.reduce((a, b) => a + b, 0), row = DB.days[day] || {}, hr = series(row.hr_line);
   const word = st === null ? '' : st < 10 ? 'Light' : st < 14 ? 'Moderate' : st < 18 ? 'High' : 'All out';
   const marks = acts.filter(a => a.start && n0(a.min)).map(a => { const h = +a.start.slice(0, 2) + +a.start.slice(3, 5) / 60; return { from: h, to: Math.min(24, h + a.min / 60), col: 'var(--strain)' }; });
-  return { title: 'Strain', day: true, html: `<div class="big">${big(st === null ? '--' : N(st, 1), '', st ? st / 21 : 0, 'var(--strain)', tg ? [tg.lo / 21, tg.hi / 21] : null)}<p>${st === null ? (isToday() ? 'Nothing from the watch yet today.' : 'No activity from the watch that day.') : `<b>${word} strain</b>`}${tg ? `Target ${tg.lo} to ${tg.hi}, ${{ plan: 'from today\'s plan', rest: 'a rest day', low: 'held back by a low recovery', recovery: 'from your recovery' }[tg.why]}.` : ''}</p></div>
+  return { title: 'Strain', day: true, html: `<div class="big">${big(st === null ? '--' : N(st, 1), '', st ? st / 21 : 0, 'var(--strain)', tg ? [tg.lo / 21, tg.hi / 21] : null)}<p>${st === null ? (isToday() ? 'Nothing from the watch yet today.' + pullTip() : 'No activity from the watch that day.') : `<b>${word} strain</b>`}${tg ? `Target ${tg.lo} to ${tg.hi}, ${{ plan: 'from today\'s plan', rest: 'a rest day', low: 'held back by a low recovery', recovery: 'from your recovery' }[tg.why]}.` : ''}</p></div>
   <h2>What made it</h2><div class="list">${acts.map(a => actRow(a)).join('')}${L.life > 0 ? `<div class="row"><span class="chip">${ico('walk')}${N(m.toStrain(L.life), 1)}</span><span class="g"><span class="t">Rest of the day</span><span class="s">${row.steps ? `${N(row.steps)} steps` : 'Movement outside training'}</span></span></div>` : ''}${!acts.length && !(L.life > 0) ? '<p class="empty">Nothing recorded</p>' : ''}</div>
   ${hr.length > 8 ? `<h2>Heart rate</h2><div class="card">${dayLine(hr, { label: 'Heart rate through the day', marks })}</div>` : ''}
   ${zt ? `<h2>Heart rate zones</h2><div class="card">${zoneTable(z)}</div>` : ''}
@@ -1456,7 +1470,7 @@ ACT.delact = d => { ACT.back(); setTimeout(() => removeRow('activities', d.v, 'A
 /* by hand */
 const TYPES = [['running', 'Run'], ['strength_training', 'Gym'], ['lap_swimming', 'Swim'], ['cycling', 'Ride'], ['walking', 'Walk'], ['other', 'Other']];
 let af = null;
-SHEETS.activity = id => { const a = id ? DB.activities[id] : {}; af = af && af.id === (id || '') ? af : { id: id || '', type: a.type || 'running' }; return { title: id ? 'Edit activity' : 'Activity', html: `${pills('atype', TYPES, af.type)}<div class="two">${field('a_d', 'Day', a.date || day, 'type="date"')}${field('a_m', 'Minutes', a.min, NUM)}</div><div class="two">${field('a_k', 'Km', a.km, NUM)}${field('a_h', 'Average HR', a.hr, NUM)}</div>${field('a_n', 'Name', a.name, 'placeholder="Optional" data-free')}<p class="hint">For what you do without the watch. What the watch records arrives by itself.</p>`, foot: `<button class="btn" data-a="saveact">Save</button>` }; };
+SHEETS.activity = id => { const a = id ? DB.activities[id] : {}; af = af && af.id === (id || '') ? af : { id: id || '', type: a.type || 'running' }; return { title: id ? 'Edit activity' : 'Activity', html: `${pills('atype', TYPES, af.type)}<div class="two">${field('a_d', 'Day', a.date || day, 'type="date"')}${field('a_m', 'Minutes', a.min, NUM)}</div><div class="two">${field('a_k', 'Km', a.km, NUM)}${field('a_h', 'Average HR', a.hr, NUM)}</div>${field('a_n', 'Name', a.name, 'placeholder="Optional" data-free')}<p class="hint">For what you do without the watch. What the watch records arrives once a day, or when you pull a page down.</p>`, foot: `<button class="btn" data-a="saveact">Save</button>` }; };
 ACT.atype = (d, b) => { af.type = d.v; b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
 ACT.saveact = () => { const min = numText($('#a_m').value), km = numText($('#a_k').value), hr = numText($('#a_h').value), date = $('#a_d').value; if (!date || !(+min > 0)) { $('#a_m').setAttribute('aria-invalid', 'true'); return toast('The minutes are needed'); }
   put('activities', { id: af.id || newId(), date, start: '', type: af.type, name: $('#a_n').value.trim(), min, km, hr, pace: +km > 0 ? String(Math.round(min / km * 1000) / 1000) : '', source: 'app', deleted: '' }); af = null; closeSheet(); render(true); toast('Saved'); };
@@ -1614,6 +1628,55 @@ function openJournal(d) {
 const fromNotice = () => { const m = /^#journal=(.*)$/.exec(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search); openJournal(m[1]); };
 addEventListener('hashchange', fromNotice);
 
+/* ------------------------------------------------------------------ pull the page down to read Garmin
+   The gesture of Mail and of most apps: a thin ring closes with the finger, turns while it reads and ends with a tick.
+   No colour: it was asked for plain. */
+const PULL = 84;                                       // how far down the ring comes; the finger goes further, as if it were elastic
+let reading = false, pulling = false;                  // while either is true the app does not load a new version over it
+function pullTo(h, cls, text) {
+  const e = $('#pull'), s = $('[role=status]', e); e.className = cls; e.style.height = h + 'px'; e.style.setProperty('--p', Math.min(1, h / PULL).toFixed(3));
+  if (s.textContent !== text) s.textContent = text;
+}
+/** Puts the ring away. With the page scrolled down, what is being read does not move. */
+function pullShut() {
+  const e = $('#pull'), y = scrollY, h = e.offsetHeight; if (y > 4 && h) { e.className = 'on'; e.style.height = 0; if (scrollY === y) scrollTo(0, Math.max(0, y - h)); void e.offsetHeight; }
+  if (e.classList.contains('on')) e.className = ''; e.style.height = 0;
+  setTimeout(() => { if (e.offsetHeight < 1) { e.className = ''; $('[role=status]', e).textContent = ''; } }, 320);      // it closes as it is, tick and all
+}
+const synced = async () => { await syncNow(false); while (syncing || (again && connected())) await new Promise(r => setTimeout(r, 100)); };
+async function readGarmin() {
+  if (reading) return; if (navigator.onLine === false) { pullShut(); return toast('No connection'); }
+  reading = true; pullTo(PULL, 'go', 'Reading Garmin…'); let err = '', rows = 0; const slow = setTimeout(() => connected() && pullTo(PULL, 'go', 'Still reading…'), 12000);
+  const all = () => JSON.stringify([DB.days, DB.activities]), had = all();
+  try { rows = (await askScript({ read: 1 }, 90000)).read.rows; } catch (e) { err = e.message; }
+  await synced(); clearTimeout(slow);                                             // even when it went wrong: it may have written a part
+  if (!connected()) { pullShut(); reading = false; return; }
+  // the phone went to another app and the answer was lost, but the script did its work: what counts is what has arrived
+  if (!CONN.lastError && /reach the sheet|did not answer/.test(err)) { rows = all() !== had; err = rows ? '' : 'The reading was cut. Pull down again'; }
+  err = err || CONN.lastError;
+  const t = rows ? 'Up to date' : 'Nothing new in Garmin';
+  if (err || scrollY > 8) { pullShut(); reading = false; return toast(err || t); }
+  pullTo(PULL, 'ok', t); setTimeout(() => { reading = false; pullShut(); }, 1200);
+}
+ACT.readgarmin = () => { scrollTo(0, 0); readGarmin(); };
+
+document.addEventListener('touchmove', () => {}, { passive: false });               // the iPhone only lets a page hold the scroll if it was already listening
+document.addEventListener('touchstart', e => {
+  const t = e.target, up = $('#upd'), { clientX: x0, clientY: y0 } = e.touches[0]; let h = -1;      // -1: not known yet if it is this gesture
+  if (e.touches.length > 1 || scrollY > 0 || reading || sheetOn() || !connected() || !t.closest('#app,#upd')) return;
+  const move = e => {
+    const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (h < 0) { if (!dy && !dx) return; if (dy <= dx || e.touches.length > 1 || !e.cancelable) return end(e); if (up) up.style.display = 'none'; pulling = true; }
+    if (dx > 8 && Math.abs(dy) < dx && h < 20) return end(e);                       // it was going sideways after all
+    e.preventDefault(); if (dy < 0) { h = 0; pullTo(0, 'on', ''); return scrollTo(0, -dy); }      // and this one, up: the phone no longer moves the page by itself
+    h = Math.max(0, 150 * (1 - Math.exp(-dy / 160))); pullTo(h, h < PULL ? 'on' : 'on full', h < PULL ? 'Pull to read Garmin' : 'Let go to read Garmin');
+  };
+  // on the element itself: the page may be drawn again under the finger, and what has left the page tells nobody else
+  const on = { touchmove: move, touchend: e => end(e), touchcancel: e => end(e) };
+  const end = e => { for (const k in on) t.removeEventListener(k, on[k]); pulling = false; if (h < 0) return; h >= PULL && e.type === 'touchend' ? readGarmin() : pullShut(); };
+  for (const k in on) t.addEventListener(k, on[k], { passive: false });
+}, { passive: true });
+
 /* ------------------------------------------------------------------ first run and Settings */
 const LOGO = '<svg class="logo" viewBox="200 200 624 624" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD166"/><stop offset="1" stop-color="#F2709C"/></linearGradient></defs><path d="M276 436H748A34 34 0 0 1 782 470V552A34 34 0 0 1 748 586H631A34 34 0 0 0 597 620V782A34 34 0 0 1 563 816H461A34 34 0 0 1 427 782V620A34 34 0 0 0 393 586H276A34 34 0 0 1 242 552V470A34 34 0 0 1 276 436Z" fill="currentColor"/><circle cx="512" cy="306" r="98" fill="url(#lg)"/></svg>';
 PAGES.hello = () => ({ title: 'Training', html: `<div class="hello">${LOGO}<h1>Recovery, strain, sleep, food and your next race</h1><p>Your data lives on this phone and in your own Google Sheet. Nobody else sees it.</p>
@@ -1626,7 +1689,7 @@ const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'As the phone']];
 const GOALS = [['kcal_rest', 'Calories, rest day', 'kcal', 50], ['kcal_easy', 'Calories, easy day', 'kcal', 50], ['kcal_hard', 'Calories, hard day', 'kcal', 50], ['protein', 'Protein a day', 'g', 5], ['sleep_target', 'Sleep you need', 'hours', .25], ['hr_easy', 'Ceiling of easy runs', 'bpm', 1], ['hr_max', 'Highest heart rate', 'bpm', 1]];
 PAGES.settings = () => { let th = 'dark'; try { th = JSON.parse(localStorage.getItem('tr.theme')) || 'dark'; } catch {} const [c, s] = syncState(), l = metrics().lastDay('hrv') || metrics().lastDay('steps');
   return { title: 'Settings', html: `${DEMO ? `<div class="card say">${ico('chat')}<div><p>These are invented sample data. Nothing you do here is kept.</p></div></div><button class="btn" data-a="undemo">Leave the example</button>` : ''}
-  <h2>Data</h2><div class="list"><button class="row" data-a="sheet" data-s="connect"><span class="ic">${ico('table')}</span><span class="g"><span class="t">Google Sheet</span><span class="s">${DEMO ? 'Not used in the example' : connected() ? `${s === 'Offline' || c === 'err' ? esc(CONN.lastError) : `Connected${CONN.lastSync ? `, last sync ${esc(s)}` : ''}`}` : 'Not connected'}</span></span>${go_}</button><div class="row"><span class="ic">${ico('health')}</span><span class="g"><span class="t">Garmin</span><span class="s">${l ? `Last night received: ${dayName(l)}` : 'It arrives through your sheet, every half hour'}</span></span></div></div>
+  <h2>Data</h2><div class="list"><button class="row" data-a="sheet" data-s="connect"><span class="ic">${ico('table')}</span><span class="g"><span class="t">Google Sheet</span><span class="s">${DEMO ? 'Not used in the example' : connected() ? `${s === 'Offline' || c === 'err' ? esc(CONN.lastError) : `Connected${CONN.lastSync ? `, last sync ${esc(s)}` : ''}`}` : 'Not connected'}</span></span>${go_}</button><${connected() ? 'button data-a="readgarmin"' : 'div'} class="row"><span class="ic">${ico('health')}</span><span class="g"><span class="t">Garmin</span><span class="s">${l ? `Last night received: ${dayName(l)}. ` : ''}Read once a day through your sheet.${connected() ? ' To read it now, tap here or pull any page down' : ''}</span></span></${connected() ? 'button' : 'div'}></div>
   <h2>Reminders</h2><div class="list"><button class="row" data-a="sheet" data-s="remind"><span class="ic">${ico('moon')}</span><span class="g"><span class="t">Evening reminder</span><span class="s">${remindText()}</span></span>${go_}</button></div>
   <h2>Appearance</h2>${segs('theme', THEMES, th)}
   <h2>Targets</h2><div class="list">${GOALS.map(([k, n, u]) => `<button class="row" data-a="sheet" data-s="goal" data-v="${k}"><span class="g t">${n}</span><span class="v"><b>${k === 'sleep_target' ? fmtH(+setting(k)) : `${N(setting(k))}<small>${u}</small>`}</b></span>${go_}</button>`).join('')}</div>
@@ -1642,7 +1705,7 @@ ACT.connect = async (d, b) => { if (DEMO) return toast('Leave the example first'
   CONN = { url, key, lastSync: '', lastError: '' }; TABS.forEach(t => { for (const id in DB[t]) if (old.url !== url) (DIRTY[t] = DIRTY[t] || {})[id] = DB[t][id].updated || stamp(); }); saveLS('tr.cfg', CONN); saveLS(LS.dirty, DIRTY); b.disabled = true; b.textContent = 'Connecting'; while (syncing) await new Promise(r => setTimeout(r, 100)); await syncNow(false);
   if (CONN.lastError) { b.disabled = false; b.textContent = 'Connect'; const m = CONN.lastError; CONN = old; saveLS('tr.cfg', CONN); syncBadge(); toast(m === 'Wrong key' ? 'That key is not right' : m); } else { closeSheet(); render(); toast('Connected');
     if (RM.on && old.url !== url) { const at = RM.at; pushOff(old).then(() => pushOn(at)).catch(() => toast('Turn the evening reminder on again')).then(() => { if (!sheetOn()) render(true); }); } } };
-ACT.disconnect = () => { pushOff(); CONN = { url: '', key: '', lastSync: '', lastError: '' }; saveLS('tr.cfg', CONN); closeSheet(); render(true); toast('Disconnected. The data stays on this phone'); };
+ACT.disconnect = () => { pushOff(); CONN = { url: '', key: '', lastSync: '', lastError: '' }; saveLS('tr.cfg', CONN); pullShut(); closeSheet(); render(true); toast('Disconnected. The data stays on this phone'); };
 ACT.export = () => { const f = new File([JSON.stringify({ app: 'training', version: APP_VERSION, at: stamp(), db: DB })], `training-${today()}.json`, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
 ACT.pickfile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { if (i.files[0]) importText(await i.files[0].text()); }; i.click(); };
 function importText(t) {
@@ -1696,9 +1759,9 @@ let newVersion = false, pillT = 0;
 function pill(t) { let b = $('#upd'); if (!t) { if (b && !newVersion) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = 'upd'; b.onclick = () => b.remove(); document.body.append(b); } b.innerHTML = `<span role="status"><i aria-hidden="true"></i>${t}</span>`; }
 const typing = () => { const a = document.activeElement; return sheetOn() || !!(a && /INPUT|TEXTAREA/.test(a.tagName)); };
 async function freshen() {
-  if (!connected()) return; if (navigator.onLine === false || typing()) return void syncNow(false);
+  if (!connected()) return; if (navigator.onLine === false || typing() || reading) return void syncNow(false);
   pill('Updating…'); clearTimeout(pillT); const t = pillT = setTimeout(pill, 7000);
-  await syncNow(false); while (syncing || (again && connected())) await new Promise(r => setTimeout(r, 100));
+  await synced();
   if (t === pillT) { clearTimeout(t); pill(''); }
 }
 addEventListener('scroll', headerStuck, { passive: true });
@@ -1714,7 +1777,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const reg = navigator.serviceWorker.register('sw.js').catch(() => null); let last = 0, waiting = false;
   const check = async () => { if (!navigator.onLine || Date.now() - last < 6e4) return; last = Date.now(); const r = await reg; if (r) r.update().catch(() => {}); if (navigator.serviceWorker.controller) fetch('index.html', { cache: 'no-store' }).catch(() => {}); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); else apply(); }); addEventListener('pageshow', e => { if (e.persisted) check(); });
-  var apply = () => { const a = document.activeElement; if (waiting && !sheetOn() && !(a && /INPUT|TEXTAREA/.test(a.tagName)) && (!stack.length || document.hidden)) { waiting = false; newVersion = true; if (!document.hidden) pill('Updating the app…'); setTimeout(() => { if (typing() && !document.hidden) { newVersion = false; waiting = true; pill(''); } else location.reload(); }, document.hidden ? 0 : 900); } };
+  var apply = () => { const a = document.activeElement; if (waiting && !reading && !pulling && !sheetOn() && !(a && /INPUT|TEXTAREA/.test(a.tagName)) && (!stack.length || document.hidden)) { waiting = false; newVersion = true; if (!document.hidden) pill('Updating the app…'); setTimeout(() => { if ((typing() || reading || pulling) && !document.hidden) { newVersion = false; waiting = true; pill(''); } else location.reload(); }, document.hidden ? 0 : 900); } };
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'journal') return openJournal(e.data.day); if (e.data && e.data.type === 'update' && e.data.version && e.data.version !== APP_VERSION && !newVersion) { waiting = true; apply(); } });
   setInterval(apply, 3000);
 }
