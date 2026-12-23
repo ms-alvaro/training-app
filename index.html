@@ -643,7 +643,7 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.23-18';   // raise it together with the cache name in sw.js
+const APP_VERSION = '2026.12.23-19';   // raise it together with the cache name in sw.js
 const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
