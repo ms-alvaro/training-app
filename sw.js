@@ -3,7 +3,7 @@
    and, when online, refreshes that copy in the background. It tells the open app
    which version it got; if it is another one, the app reloads itself as soon as you are not typing ("Updating the app…").
    Calls to Google (Apps Script) never go through this cache. */
-const C = 'training-2026.12.23-21';
+const C = 'training-2026.12.23-22';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.png', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -72,5 +72,20 @@ self.addEventListener('fetch', e => {
     if (cached) return cached;
     const res = await fresh;
     return res || new Response('Offline', { status: 503 });
+  })());
+});
+
+/* the evening notice (apps-script/Push.gs sends it, empty). A tap opens the journal of that day. */
+self.addEventListener('push', e => {
+  const d = new Date(Date.now() - 4 * 36e5);                        // until 4 in the morning it is still about the day before
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  e.waitUntil(self.registration.showNotification('How was your day?', { body: 'Write it in the journal: feel, pain and habits.', icon: 'icon-192.png', tag: 'journal', data: { day } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const day = (e.notification.data || {}).day || '';
+  e.waitUntil((async () => {
+    const [c] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (!c) return self.clients.openWindow(new URL('./#journal=' + day, self.registration.scope).href);
+    c.postMessage({ type: 'journal', day }); return c.focus();
   })());
 });

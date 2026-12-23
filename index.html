@@ -224,6 +224,13 @@ textarea{min-height:76px;resize:vertical;display:block;field-sizing:content}
 .feel{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .feel button{min-height:44px;border-radius:var(--rc);background:var(--card2);font-family:var(--num);font-weight:700;font-size:18px;text-align:center}
 .feel button.on{background:var(--act);color:var(--on-act)}
+.srch{display:flex;gap:8px;margin:12px 0 4px}.srch input{flex:1;min-width:0}.srch .ib{background:var(--card2);border-radius:var(--rc)}
+.shot{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center;margin:14px 0}
+.shot img{width:112px;height:112px;object-fit:cover;border-radius:var(--rc);background:var(--card2)}
+.shot.busy img{animation:wait 1.4s ease-in-out infinite alternate}@keyframes wait{to{opacity:.35}}
+.shot p{margin:0;font-weight:600;text-wrap:pretty}.shot p.hint{font-weight:400;margin-top:6px}
+.shot b{display:block;font-size:34px;line-height:38px}.shot b small{font-size:15px;margin-left:3px}.shot b~span{display:block;font-size:13px;line-height:19px;color:var(--muted)}
+.plate .stp{width:142px;flex:none}.plate .u{margin-left:-6px;color:var(--muted);font-size:13px}
 .empty{padding:18px 6px;text-align:center;color:var(--muted);text-wrap:pretty}
 .empty .btn{width:auto;margin:14px auto 0;display:inline-flex}
 /* week strip */
@@ -286,6 +293,9 @@ nav button.on{color:var(--text)}
 #sheet .list,#sheet .card{background:none;padding:0;margin:0}
 #sheet .foot{position:sticky;bottom:calc(-1*(var(--sab) + 18px));background:var(--card);margin:16px -16px calc(-1*(var(--sab) + 18px));padding:10px 16px calc(var(--sab) + 14px);display:flex;gap:10px;z-index:3}
 #sheet .rng i{border-color:var(--card)}
+#upd{position:fixed;inset:0;z-index:19;width:100%;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 55%,transparent) 96px);display:flex;align-items:flex-start;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 62px)}#upd:active{opacity:1}
+#upd span{display:inline-flex;align-items:center;gap:8px;background:var(--act);color:var(--on-act);border-radius:17px;min-height:34px;padding:0 14px;font-size:13px;font-weight:600}
+#upd i{width:12px;height:12px;border-radius:50%;border:2px solid;border-right-color:transparent;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:30;display:flex;gap:16px;align-items:center;max-width:90vw;width:max-content;background:var(--act);color:var(--on-act);border-radius:22px;padding:11px 18px;font-size:13px;font-weight:600;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 .toast.on{opacity:1;visibility:visible;transition:opacity .2s}
 .toast button{text-decoration:underline;text-underline-offset:3px;position:relative;font-weight:700}
@@ -654,7 +664,7 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.23-21';   // raise it together with the cache name in sw.js
+const APP_VERSION = '2026.12.23-22';   // raise it together with the cache name in sw.js
 const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
@@ -744,6 +754,14 @@ async function syncNow(manual) {
     saveLS('tr.cfg', CONN); if (manual) toast(CONN.lastError);
   } finally { syncing = false; syncBadge(); if (again || (!CONN.lastError && pending())) scheduleSync(again ? 300 : 2500); }
 }
+/** One question to the script of the sheet, apart from the sync (a photo, the evening notice). What goes wrong comes in words. */
+async function askScript(body, ms = 30000, conn = CONN) {
+  let res; try { res = await fetch(conn.url, { method: 'POST', body: JSON.stringify({ key: conn.key, ...body }), signal: AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined }); } catch { throw new Error(navigator.onLine === false ? 'No connection' : 'Could not reach the sheet'); }
+  const j = await res.json().catch(() => { throw new Error('The sheet did not answer. Try again'); });
+  if (!j.ok) throw new Error(j.error || 'The sheet returned an error');
+  if (Object.keys(body).some(k => !j[k])) throw new Error('The script of your sheet is an older one. It has to be updated');
+  return j;
+}
 function syncState() {
   if (DEMO) return ['pend', 'Sample data'];
   if (!connected()) return ['', 'Only on this phone'];
@@ -775,6 +793,7 @@ const ICON = {
   walk: 'M12 4a1 1 0 1 0 2 0a1 1 0 1 0-2 0M7 21l3-4M16 21l-2-4l-3-3l1-6M6 12l2-3l4-1l3 3l3 1', other: 'M12 5v7l4 2.500M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', moon: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z',
   flag: 'M6 21V4h11l-2 4 2 4H6', scale: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.500 9a5 5 0 0 1 7 0L13 12h-2z', note: 'M6 4h12v16H6zM9 9h6M9 13h6M9 17h3',
   star: 'M12 4l2.400 5 5.600.700-4 3.900 1 5.400-5-2.700L7 19l1-5.400L4 9.700 9.600 9z', copy: 'M8 8h11v12H8zM5 16V4h11', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21', bolt: 'M13 3 5 14h6l-1 7 8-11h-6z', table: 'M4 5h16v14H4zM4 10h16M10 5v14',
+  camera: 'M4 8h3.500l1.500-2.500h6L16.500 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 9.500a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7z',
   minus: 'M6 12h12', back: 'M19 12H5M11 6l-6 6 6 6', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', chat: 'M4 5h16v11H10l-4 4v-4H4z',
 };
 const ico = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n] || ICON.other}"/></svg>`;
@@ -927,7 +946,7 @@ function openSheet(name, arg) {
   if (s.then) s.then(el);
 }
 const refreshSheet = () => { const y = $('#sheet').scrollTop; openSheet(shName, shArg); $('#sheet').scrollTop = y; };
-function closeSheet() { const el = $('#sheet'); sf = rf = af = pf = jr = null; if (!sheetOn()) return; el.classList.remove('on'); $('#veil').classList.remove('on'); $('#app').inert = false; setTimeout(() => { if (!sheetOn()) $('#veil').classList.remove('show'); }, 220); if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+function closeSheet() { const el = $('#sheet'); sf = rf = af = pf = jr = ph = null; if (!sheetOn()) return; el.classList.remove('on'); $('#veil').classList.remove('on'); $('#app').inert = false; setTimeout(() => { if (!sheetOn()) { $('#veil').classList.remove('show'); el.textContent = ''; } }, 220); if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
 ACT.close = () => { closeSheet(); render(true); };
 ACT.sheet = d => openSheet(d.s, d.v);
 /** The round button. In Training it adds to the day marked there. */
@@ -1092,7 +1111,7 @@ SHEETS.dashboard = () => { const on = setting('dashboard'), keys = ['hrv', 'rhr'
 ACT.dash = d => { const on = setting('dashboard'); setSetting('dashboard', on.includes(d.v) ? on.filter(k => k !== d.v) : [...on, d.v]); refreshSheet(); render(true); };
 
 /* the round button */
-SHEETS.add = () => ({ title: 'Add', html: `<div class="list">${[['addfood', 'food', 'Food', 'From your list or new'], ['journal', 'note', 'Journal', 'Feel, pain and habits of the day'], ['body', 'scale', 'Weight and waist', ''], ['session', 'train', 'Planned session', ''], ['activity', 'bolt', 'Activity without the watch', '']].map(([s, i, t, sub]) => `<button class="row" data-a="${s === 'addfood' ? s : 'sheet'}" data-s="${s}"><span class="ic">${ico(i)}</span><span class="g"><span class="t">${t}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${go_}</button>`).join('')}</div>${isToday() ? '' : `<p class="hint">It will be saved on ${esc(longDay(day))}.</p>`}` });
+SHEETS.add = () => ({ title: 'Add', html: `<div class="list">${[['addfood', 'food', 'Food', 'From your list or new'], ['photo', 'camera', 'Photo of a meal', 'Calories and macros, estimated'], ['journal', 'note', 'Journal', 'Feel, pain and habits of the day'], ['body', 'scale', 'Weight and waist', ''], ['session', 'train', 'Planned session', ''], ['activity', 'bolt', 'Activity without the watch', '']].map(([s, i, t, sub]) => `<button class="row" data-a="${s === 'addfood' || s === 'photo' ? s : 'sheet'}" data-s="${s}"><span class="ic">${ico(i)}</span><span class="g"><span class="t">${t}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${go_}</button>`).join('')}</div>${isToday() ? '' : `<p class="hint">It will be saved on ${esc(longDay(day))}.</p>`}` });
 
 /* ------------------------------------------------------------------ deep dives */
 const big = (n, u, share, col, tg) => `<span class="ring">${ring(share, col, tg)}<span class="n">${n}<small>${u}</small></span></span>`;
@@ -1272,7 +1291,7 @@ const pickRow = f => { const mine = metrics().foodOn(day).filter(x => x.meal ===
   return `<div class="row"><button class="g open" data-a="plusfood" data-v="${esc(f.id)}" data-n="1"><span class="t">${esc(f.name)}</span><span class="s">${N(f.kcal)} kcal${n0(f.protein) ? ` · ${N(f.protein)} g protein` : ''}${f.unit ? ` · ${esc(f.unit)}` : ''}</span></button>${n ? `<span class="stp" style="z-index:1"><button data-a="plusfood" data-v="${esc(f.id)}" data-n="-1" aria-label="One less">${ico('minus')}</button><b class="num" aria-live="polite">${N1(n)}</b><button data-a="plusfood" data-v="${esc(f.id)}" data-n="1" aria-label="One more">${ico('plus')}</button></span>` : `<span class="ib" style="margin-right:-10px" aria-hidden="true">${ico('plus')}</span>`}</div>`; };
 SHEETS.addfood = v => { if (v) meal = v; if (!order) order = myFoods('').map(f => f.id);
   const e = metrics().foodOn(day).filter(f => f.meal === meal).reduce((a, f) => a + n0(f.kcal), 0);
-  return { title: `Food, ${dayName(day)}`, tall: true, html: `${segs('meal', MEALS, meal)}<div style="margin:12px 0 4px"><input id="q" data-free type="search" placeholder="Search your foods" aria-label="Search your foods" value="${esc(find)}" autocomplete="off"></div><div class="list" id="found">${foundList()}</div>`, foot: `<button class="btn sec" data-a="sheet" data-s="newfood">New food</button><button class="btn" data-a="close">${e ? `Done, ${N(e)} kcal` : 'Done'}</button>` }; };
+  return { title: `Food, ${dayName(day)}`, tall: true, html: `${segs('meal', MEALS, meal)}<div class="srch"><input id="q" data-free type="search" placeholder="Search your foods" aria-label="Search your foods" value="${esc(find)}" autocomplete="off"><button class="ib" data-a="photo" aria-label="Photo of the meal">${ico('camera')}</button></div><div class="list" id="found">${foundList()}</div>`, foot: `<button class="btn sec" data-a="sheet" data-s="newfood">New food</button><button class="btn" data-a="close">${e ? `Done, ${N(e)} kcal` : 'Done'}</button>` }; };
 const foundList = () => { const at = id => { const i = order ? order.indexOf(id) : -1; return i < 0 ? -1 : i; }, xs = myFoods(find).sort((a, b) => at(a.id) - at(b.id)); return xs.slice(0, 60).map(pickRow).join('') || `<p class="empty">${find ? 'Not in your list yet. Add it as a new food.' : 'Your list is empty. Add your first food.'}</p>`; };
 document.addEventListener('input', e => { if (e.target.id === 'q') { find = e.target.value; $('#found').innerHTML = foundList(); } });
 ACT.meal = d => { meal = d.v; shArg = d.v; find = ''; order = null; refreshSheet(); };
@@ -1297,11 +1316,66 @@ ACT.savefood = d => {
 ACT.delfood = d => { removeRow('foods', d.v, 'Food'); openSheet('foods'); };
 SHEETS.foods = () => ({ title: 'My foods', html: `<div class="list">${myFoods('').map(f => `<button class="row" data-a="sheet" data-s="newfood" data-v="${esc(f.id)}"><span class="g"><span class="t">${esc(f.name)}</span><span class="s">${N(f.kcal)} kcal${n0(f.protein) ? ` · ${N(f.protein)} g protein` : ''}${f.unit ? ` · ${esc(f.unit)}` : ''}</span></span>${f.star === '1' ? ico('star') : ''}${go_}</button>`).join('') || '<p class="empty">Nothing saved yet</p>'}</div>`, foot: `<button class="btn" data-a="sheet" data-s="newfood">New food</button>` });
 /* one line of the day */
-SHEETS.fooditem = id => { const f = DB.food[id], base = f.food && DB.foods[f.food]; return { title: f.what, html: `${segs('itemmeal', MEALS, f.meal)}<label class="f" for="i_q">How much${f.unit ? ` (${esc(f.unit)})` : ''}</label>${stepper('i_q', f.qty || 1, .5, 'Amount')}${macros(f, 'i_')}`, foot: `<button class="btn bad" data-a="delitem" data-v="${esc(id)}">Delete</button><button class="btn" data-a="saveitem" data-v="${esc(id)}">Save</button>`,
+SHEETS.fooditem = id => { const f = DB.food[id], base = f.food && DB.foods[f.food]; return { title: f.what, html: `${segs('itemmeal', MEALS, f.meal)}<label class="f" for="i_q">How much${f.unit ? ` (${esc(f.unit)})` : ''}</label>${stepper('i_q', f.qty || 1, f.unit === 'g' ? 10 : .5, 'Amount')}${macros(f, 'i_')}`, foot: `<button class="btn bad" data-a="delitem" data-v="${esc(id)}">Delete</button><button class="btn" data-a="saveitem" data-v="${esc(id)}">Save</button>`,
   then: el => { const q0 = +f.qty || 1, ref = base && base.deleted !== '1' ? base : { kcal: f.kcal / q0, protein: f.protein === '' ? '' : f.protein / q0, carbs: f.carbs === '' ? '' : f.carbs / q0, fat: f.fat === '' ? '' : f.fat / q0 }; $('#i_q', el).oninput = e => { const q = +numText(e.target.value); if (!(q > 0)) return; const s = scaled(ref, q); for (const [k, i] of [['kcal', 'k'], ['protein', 'p'], ['carbs', 'c'], ['fat', 'f']]) $('#i_' + i).value = s[k]; }; } }; };
 ACT.itemmeal = (d, b) => { b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
 ACT.saveitem = d => { const v = readM('i_'), q = numText($('#i_q').value); if (!v.kcal || !(+q > 0)) return toast('Check the amount and the calories'); put('food', { id: d.v, meal: $('#sheet .seg .on').dataset.v, qty: q, ...v }); closeSheet(); render(true); };
 ACT.delitem = d => { closeSheet(); removeRow('food', d.v, 'Food'); render(true); };
+
+/* ------------------------------------------------------------------ photo of a meal
+   The camera opens from the app. The photo is made small and goes through the script of the sheet to Claude
+   (apps-script/Photo.gs), which answers with what is on the plate. It lives in memory while this sheet is open:
+   it is never written on the phone nor in the spreadsheet. */
+let ph = null;                          // {img, state: 'busy' | 'ok' | 'err', msg, items, hint, note, set: grams changed by hand, by name, n: the last request}
+ACT.photo = () => {
+  if (DEMO) return toast('The example cannot read photos');
+  if (!connected()) return toast('Connect your sheet first, in Settings');
+  if (navigator.onLine === false) return toast('The photo needs a connection');
+  if (!sheetOn() || !['addfood', 'photo'].includes(shName)) meal = mealNow();
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.hidden = true;
+  i.onchange = () => { const f = i.files[0]; i.remove(); if (f) takePhoto(f); }; i.oncancel = () => i.remove();
+  document.body.append(i); i.click();                      // in the page: the iPhone forgets an input that is not, while the camera is open
+};
+async function takePhoto(file) {
+  let img; try { img = await smallPhoto(file); } catch { return toast('That photo could not be opened'); }
+  ph = { img, state: 'busy', msg: '', items: [], hint: '', note: '', set: {}, n: 0 }; openSheet('photo'); $('#sheet').scrollTop = 0; askPhoto();
+}
+/** The photo at most 1344 px long, drawn again: that also leaves out where and when it was taken. */
+const smallPhoto = file => new Promise((ok, no) => {
+  const u = URL.createObjectURL(file), im = new Image(), end = f => { URL.revokeObjectURL(u); f(); };
+  im.onload = () => end(() => { const k = Math.min(1, 1344 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k) || 1; c.height = Math.round(im.naturalHeight * k) || 1; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const s = c.toDataURL('image/jpeg', .82); s.startsWith('data:image/jpeg') ? ok(s) : no(); });
+  im.onerror = () => end(no); im.src = u;
+});
+async function askPhoto() {
+  const me = ph, n = ++me.n; me.state = 'busy'; refreshSheet();
+  try {          // what was put right by hand goes with the note: the new estimate starts from it
+    const note = [me.note.trim(), ...Object.entries(me.set).map(([k, g]) => g ? `${k}: ${g} g` : `No ${k}`)].filter(Boolean).join('. ');
+    const { photo } = await askScript({ photo: { image: me.img.split(',')[1], note } }, 120000); if (me.n !== n) return;
+    const items = (photo.items || []).map(x => ({ name: String(x.name), g: +x.g, g0: +x.g, kcal: n0(x.kcal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat) })).filter(x => x.g0 > 0);
+    if (!items.length) throw new Error(photo.hint || 'No food in that photo');
+    me.items = items; me.hint = String(photo.hint || ''); me.state = 'ok';
+  } catch (e) { if (me.n !== n) return; me.state = 'err'; me.msg = e.message; }
+  if (ph === me) refreshSheet();
+}
+const atG = x => Object.fromEntries(['kcal', 'protein', 'carbs', 'fat'].map(k => [k, Math.round(x[k] * x.g / x.g0 * (k === 'kcal' ? 1 : 10)) / (k === 'kcal' ? 1 : 10)]));
+const phTotal = () => ph.items.map(atG).reduce((a, x) => { for (const k in a) a[k] += x[k]; return a; }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+const phSum = () => { const t = phTotal(); return `<b class="num">${N(t.kcal)}<small>kcal</small></b><span>${N(t.protein)} g protein</span><span>${N(t.carbs)} g carbs</span><span>${N(t.fat)} g fat</span>`; };
+const phLine = x => { const a = atG(x); return x.g ? `${N(a.kcal)} kcal${Math.round(a.protein) ? ` · ${N(a.protein)} g protein` : ''}` : 'Left out'; };
+SHEETS.photo = () => { const s = ph.state, has_ = ph.items.length && s !== 'busy';
+  return { title: `Photo of a meal, ${dayName(day)}`, tall: true, html: `${segs('phmeal', MEALS, meal)}
+  <div class="shot ${has_ ? '' : s}"><img src="${ph.img}" alt="Your photo"><div id="ph_t" role="status">${s === 'busy' ? '<p>Working out what is on the plate</p><p class="hint">Claude reads the photo. Neither the app nor your sheet saves it.</p>' : has_ ? phSum() : `<p>${esc(ph.msg)}</p>`}</div></div>
+  ${has_ ? `${s === 'err' ? `<p class="hint bd">${esc(ph.msg)}</p>` : ''}<div class="list plate">${ph.items.map((x, i) => `<div class="row"><span class="g"><span class="t">${esc(x.name)}</span><span class="s" id="ph_s${i}">${phLine(x)}</span></span>${stepper('ph_' + i, x.g, x.g0 < 40 ? 5 : 10, `Grams of ${x.name}`)}<span class="u">g</span></div>`).join('')}</div>
+  <p class="hint">${ph.hint ? esc(ph.hint) + ' ' : ''}With one photo, the total is often a quarter off.</p>
+  ${field('ph_n', 'What the photo does not show', ph.note, 'placeholder="Two spoons of oil, 200 g of rice…" maxlength="300" autocomplete="off" data-free')}<button class="btn sec" style="margin-top:10px" data-a="photoagain">Estimate again</button>` : ''}`,
+  foot: s === 'busy' ? `<button class="btn sec" data-a="${ph.items.length ? 'photoback' : 'close'}">Cancel</button>` : `<button class="btn sec" data-a="photo">${ico('camera')}Retake</button>${has_ ? `<button class="btn" data-a="savephoto" id="ph_b">Add ${N(phTotal().kcal)} kcal</button>` : '<button class="btn" data-a="photoagain">Try again</button>'}` }; };
+ACT.phmeal = d => { meal = d.v; refreshSheet(); };
+ACT.photoback = () => { ph.n++; ph.state = 'ok'; refreshSheet(); };          // back to the estimate that was there
+ACT.photoagain = () => { if (navigator.onLine === false) return toast('No connection'); askPhoto(); };
+document.addEventListener('input', e => { if (!ph) return; if (e.target.id === 'ph_n') { ph.note = e.target.value; return; }
+  const m = /^ph_(\d+)$/.exec(e.target.id); if (!m) return; const x = ph.items[m[1]]; x.g = ph.set[x.name] = Math.min(5000, Math.max(0, +numText(e.target.value) || 0));
+  $('#ph_s' + m[1]).textContent = phLine(x); $('#ph_t').innerHTML = phSum(); $('#ph_b').textContent = `Add ${N(phTotal().kcal)} kcal`; });
+ACT.savephoto = () => { const rows = ph.items.filter(x => x.g > 0).map(x => ({ id: newId(), date: day, meal, what: x.name, qty: String(x.g), unit: 'g', ...Object.fromEntries(Object.entries(atG(x)).map(([k, v]) => [k, String(v)])), food: '', deleted: '' }));
+  if (!rows.length) return toast('Nothing to add'); closeSheet(); copied(rows, 'Added'); };
 
 /* ------------------------------------------------------------------ Training: race, week, folders by sport */
 const races = () => live('races').sort((a, b) => a.date.localeCompare(b.date));
@@ -1478,6 +1552,68 @@ ACT.saveplan = () => {
   toast(fit ? 'Your plan makes room for it' : `${plural(rows.length, 'session')} planned`, 'Undo', () => { putMany('sessions', [...rows.map(x => ({ id: x.id, deleted: '1' })), ...old.map(x => ({ ...x, deleted: '' }))]); render(true); });
 };
 
+/* ------------------------------------------------------------------ evening notice: one a day to write the journal
+   The script of the sheet sends it (apps-script/Push.gs); the text and what a tap does are in sw.js. */
+let RM = loadLS('tr.push', { on: 0, at: '21:30', tz: '', endpoint: '', pub: '', seen: 0 });       // of this phone only
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const setRM = o => { RM = { ...RM, ...o }; saveLS('tr.push', RM); };
+const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('The app is still being saved. Try again in a moment')), 8000))]);
+const pushKey = async () => { if (!RM.pub) setRM({ pub: (await askScript({ push: {} })).push.pub }); return RM.pub; };
+let pushMgr = null;                     // got ready when the sheet opens, so that nothing comes between the tap and the request
+const subscribe = pm => pm.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(RM.pub.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+/** This phone's address for notices, made if it has none. */
+async function pushSub() { const pm = (await swReady()).pushManager; await pushKey(); return await pm.getSubscription() || subscribe(pm); }
+let rmTurn = 0;                         // the last thing asked for wins: an answer that comes late changes nothing
+async function pushOn(at) {
+  const n = ++rmTurn, { endpoint } = await pushSub(), tz = zone(); if (n !== rmTurn) return;
+  await askScript({ push: { endpoint, at, tz, was: RM.endpoint } }); if (n === rmTurn) setRM({ on: 1, at, tz, endpoint, seen: Date.now() });
+}
+/** On opening: tells the sheet when the phone's address or time zone changed, and once a day in any case. */
+async function keepPush() {
+  if (!RM.on || !connected() || !canPush() || Notification.permission !== 'granted' || navigator.onLine === false) return;
+  try { if ((await pushSub()).endpoint !== RM.endpoint || zone() !== RM.tz || Date.now() - RM.seen > 864e5) await pushOn(RM.at); } catch {}
+}
+/** Off in the phone; the sheet forgets it now or, without connection, when the next one bounces. */
+async function pushOff(conn = CONN) {
+  const { endpoint, on } = RM; rmTurn++; setRM({ on: 0, endpoint: '', pub: '' }); if (!on) return; const told = endpoint && connected() ? askScript({ push: { endpoint, off: true } }, 30000, conn).catch(() => {}) : 0;
+  try { const s = await (await swReady()).pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch {} await told;
+}
+const remindText = () => DEMO || !RM.on ? 'Off' : canPush() && Notification.permission !== 'granted' ? 'Stopped: the phone does not allow it' : `Every day at ${RM.at}`;
+SHEETS.remind = () => {
+  const no = DEMO ? 'The example cannot send reminders.' : !connected() ? 'Connect your sheet first: it is the one that sends the reminder.'
+    : !canPush() ? (/iPhone|iPad/.test(navigator.userAgent) ? 'On the iPhone, notifications only reach the app of the home screen. Open Training from its icon.' : 'This browser cannot get notifications.')
+    : Notification.permission === 'denied' ? 'The phone does not allow notifications from Training. Allow them in its Settings, under Notifications.' : '';
+  return { title: 'Evening reminder', html: no ? `<p>${no}</p>` : `<label class="f" for="rm_at">Time</label><input type="time" id="rm_at" value="${esc(RM.at)}" min="12:00" max="23:00"><p class="hint">One a day, to write how the day was: feel, pain and habits. It comes up to half an hour after that time, and not at all if the journal is already written.</p>${RM.on ? '<button class="btn sec" style="margin-top:14px" data-a="remindtest">Send one now</button>' : ''}`,
+    foot: no ? `${RM.on && !DEMO ? '<button class="btn bad" data-a="remindoff">Turn off</button>' : ''}<button class="btn" data-a="close">Close</button>` : `${RM.on ? '<button class="btn bad" data-a="remindoff">Turn off</button>' : ''}<button class="btn" data-a="remindon">${RM.on ? 'Save' : 'Turn on'}</button>`,
+    then: () => { if (!no) { pushKey().catch(() => {}); swReady().then(r => { pushMgr = r.pushManager; }).catch(() => {}); } } };
+};
+ACT.remindon = async (d, b) => {
+  const at = $('#rm_at').value; if (!/^\d\d:\d\d$/.test(at) || at < '12:00' || at > '23:00') { $('#rm_at').setAttribute('aria-invalid', 'true'); return toast('Between 12:00 and 23:00'); }
+  b.disabled = true;
+  try {
+    if (pushMgr && RM.pub) await subscribe(pushMgr);                // the iPhone wants the request in the tap itself; it asks for the permission too
+    else if (await Notification.requestPermission() !== 'granted') throw new DOMException('', 'NotAllowedError');
+    await pushOn(at); if (sheetOn() && shName === 'remind') closeSheet(); if (!sheetOn()) render(true); toast(`Every day at ${at}`);
+  } catch (e) {
+    b.disabled = false; if (e.name !== 'NotAllowedError') return toast(e.message);
+    if (sheetOn() && shName === 'remind') refreshSheet(); toast(Notification.permission === 'granted' ? 'The phone said no. Look at Training in its Settings, under Notifications' : 'Without your permission there is no reminder');
+  }
+};
+ACT.remindoff = async (d, b) => { b.disabled = true; await pushOff(); if (sheetOn() && shName === 'remind') closeSheet(); if (!sheetOn()) render(true); toast('No more reminders'); };
+ACT.remindtest = async (d, b) => { b.disabled = true; try { await askScript({ push: { endpoint: RM.endpoint, test: true } }); toast('On its way'); } catch (e) { toast(e.message); } b.disabled = false; };
+/** A tap on the notice opens the journal of that day. What is half done in another sheet is not thrown away. */
+function openJournal(d) {
+  if (sheetOn()) {
+    if (jr && jr.day === d) return;                                     // it is open already
+    if (ph || jr || [...document.querySelectorAll('#sheet input,#sheet textarea')].some(i => i.value !== i.defaultValue)) return toast('Something is not saved yet', 'Open journal', () => { closeSheet(); openJournal(d); });
+    closeSheet();
+  }
+  render(true); day = /^\d{4}-\d\d-\d\d$/.test(d || '') && d <= today() ? d : today(); render(true); openSheet('journal');          // drawn first: if the date has changed, that is when the page moves on
+}
+const fromNotice = () => { const m = /^#journal=(.*)$/.exec(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search); openJournal(m[1]); };
+addEventListener('hashchange', fromNotice);
+
 /* ------------------------------------------------------------------ first run and Settings */
 const LOGO = '<svg class="logo" viewBox="200 200 624 624" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD166"/><stop offset="1" stop-color="#F2709C"/></linearGradient></defs><path d="M276 436H748A34 34 0 0 1 782 470V552A34 34 0 0 1 748 586H631A34 34 0 0 0 597 620V782A34 34 0 0 1 563 816H461A34 34 0 0 1 427 782V620A34 34 0 0 0 393 586H276A34 34 0 0 1 242 552V470A34 34 0 0 1 276 436Z" fill="currentColor"/><circle cx="512" cy="306" r="98" fill="url(#lg)"/></svg>';
 PAGES.hello = () => ({ title: 'Training', html: `<div class="hello">${LOGO}<h1>Recovery, strain, sleep, food and your next race</h1><p>Your data lives on this phone and in your own Google Sheet. Nobody else sees it.</p>
@@ -1490,7 +1626,8 @@ const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'As the phone']];
 const GOALS = [['kcal_rest', 'Calories, rest day', 'kcal', 50], ['kcal_easy', 'Calories, easy day', 'kcal', 50], ['kcal_hard', 'Calories, hard day', 'kcal', 50], ['protein', 'Protein a day', 'g', 5], ['sleep_target', 'Sleep you need', 'hours', .25], ['hr_easy', 'Ceiling of easy runs', 'bpm', 1], ['hr_max', 'Highest heart rate', 'bpm', 1]];
 PAGES.settings = () => { let th = 'dark'; try { th = JSON.parse(localStorage.getItem('tr.theme')) || 'dark'; } catch {} const [c, s] = syncState(), l = metrics().lastDay('hrv') || metrics().lastDay('steps');
   return { title: 'Settings', html: `${DEMO ? `<div class="card say">${ico('chat')}<div><p>These are invented sample data. Nothing you do here is kept.</p></div></div><button class="btn" data-a="undemo">Leave the example</button>` : ''}
-  <h2>Data</h2><div class="list"><button class="row" data-a="sheet" data-s="connect"><span class="ic">${ico('table')}</span><span class="g"><span class="t">Google Sheet</span><span class="s">${DEMO ? 'Not used in the example' : connected() ? `${s === 'Offline' || c === 'err' ? esc(CONN.lastError) : `Connected${CONN.lastSync ? `, last sync ${esc(s)}` : ''}`}` : 'Not connected'}</span></span>${go_}</button><div class="row"><span class="ic">${ico('health')}</span><span class="g"><span class="t">Garmin</span><span class="s">${l ? `Last night received: ${dayName(l)}` : 'It arrives through the sheet, from the computer that already reads your watch'}</span></span></div></div>
+  <h2>Data</h2><div class="list"><button class="row" data-a="sheet" data-s="connect"><span class="ic">${ico('table')}</span><span class="g"><span class="t">Google Sheet</span><span class="s">${DEMO ? 'Not used in the example' : connected() ? `${s === 'Offline' || c === 'err' ? esc(CONN.lastError) : `Connected${CONN.lastSync ? `, last sync ${esc(s)}` : ''}`}` : 'Not connected'}</span></span>${go_}</button><div class="row"><span class="ic">${ico('health')}</span><span class="g"><span class="t">Garmin</span><span class="s">${l ? `Last night received: ${dayName(l)}` : 'It arrives through your sheet, every half hour'}</span></span></div></div>
+  <h2>Reminders</h2><div class="list"><button class="row" data-a="sheet" data-s="remind"><span class="ic">${ico('moon')}</span><span class="g"><span class="t">Evening reminder</span><span class="s">${remindText()}</span></span>${go_}</button></div>
   <h2>Appearance</h2>${segs('theme', THEMES, th)}
   <h2>Targets</h2><div class="list">${GOALS.map(([k, n, u]) => `<button class="row" data-a="sheet" data-s="goal" data-v="${k}"><span class="g t">${n}</span><span class="v"><b>${k === 'sleep_target' ? fmtH(+setting(k)) : `${N(setting(k))}<small>${u}</small>`}</b></span>${go_}</button>`).join('')}</div>
   <h2>Backup</h2><div class="list"><button class="row" data-a="export"><span class="g t">Save a copy to a file</span>${go_}</button><button class="row" data-a="pickfile"><span class="g"><span class="t">Open a file</span><span class="s">Adds its rows; keeps the newest of each</span></span>${go_}</button>${DEMO ? '' : `<button class="row" data-a="sheet" data-s="erase"><span class="g t bd">Erase this phone</span>${go_}</button>`}</div>
@@ -1503,8 +1640,9 @@ ACT.savegoal = d => { const v = +numText($('#g_v').value, d.v.startsWith('kcal')
 SHEETS.connect = () => ({ title: 'Google Sheet', html: `<p class="hint" style="margin-top:0">The address and the key come from the script of your sheet. They stay on this phone.</p>${field('c_u', 'Script address', CONN.url, 'type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false" data-free')}${field('c_k', 'Key', CONN.key, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-free')}`, foot: `${connected() ? `<button class="btn bad" data-a="disconnect">Disconnect</button>` : ''}<button class="btn" data-a="connect">${connected() ? 'Save and sync' : 'Connect'}</button>` });
 ACT.connect = async (d, b) => { if (DEMO) return toast('Leave the example first'); const url = $('#c_u').value.trim(), key = $('#c_k').value.trim(); if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(url)) { $('#c_u').setAttribute('aria-invalid', 'true'); return toast('The address ends in /exec'); } if (!key) return toast('The key is missing'); const old = { ...CONN };
   CONN = { url, key, lastSync: '', lastError: '' }; TABS.forEach(t => { for (const id in DB[t]) if (old.url !== url) (DIRTY[t] = DIRTY[t] || {})[id] = DB[t][id].updated || stamp(); }); saveLS('tr.cfg', CONN); saveLS(LS.dirty, DIRTY); b.disabled = true; b.textContent = 'Connecting'; while (syncing) await new Promise(r => setTimeout(r, 100)); await syncNow(false);
-  if (CONN.lastError) { b.disabled = false; b.textContent = 'Connect'; const m = CONN.lastError; CONN = old; saveLS('tr.cfg', CONN); syncBadge(); toast(m === 'Wrong key' ? 'That key is not right' : m); } else { closeSheet(); render(); toast('Connected'); } };
-ACT.disconnect = () => { CONN = { url: '', key: '', lastSync: '', lastError: '' }; saveLS('tr.cfg', CONN); closeSheet(); render(true); toast('Disconnected. The data stays on this phone'); };
+  if (CONN.lastError) { b.disabled = false; b.textContent = 'Connect'; const m = CONN.lastError; CONN = old; saveLS('tr.cfg', CONN); syncBadge(); toast(m === 'Wrong key' ? 'That key is not right' : m); } else { closeSheet(); render(); toast('Connected');
+    if (RM.on && old.url !== url) { const at = RM.at; pushOff(old).then(() => pushOn(at)).catch(() => toast('Turn the evening reminder on again')).then(() => { if (!sheetOn()) render(true); }); } } };
+ACT.disconnect = () => { pushOff(); CONN = { url: '', key: '', lastSync: '', lastError: '' }; saveLS('tr.cfg', CONN); closeSheet(); render(true); toast('Disconnected. The data stays on this phone'); };
 ACT.export = () => { const f = new File([JSON.stringify({ app: 'training', version: APP_VERSION, at: stamp(), db: DB })], `training-${today()}.json`, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
 ACT.pickfile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { if (i.files[0]) importText(await i.files[0].text()); }; i.click(); };
 function importText(t) {
@@ -1513,7 +1651,7 @@ function importText(t) {
   flush(); render(); toast(n ? `${N(n)} rows added` : 'Nothing new in that file'); return n;
 }
 SHEETS.erase = () => ({ title: 'Erase this phone', html: `<p>It deletes the data, the address and the key kept on this phone. ${connected() ? (pending() ? `<b>${plural(pending(), 'change')} not sent to the sheet yet will be lost.</b>` : 'Your sheet keeps everything.') : '<b>There is no sheet connected, so there is no other copy.</b> Save a file first.'}</p>`, foot: `<button class="btn sec" data-a="close">Cancel</button><button class="btn bad" data-a="erase">Erase</button>` });
-ACT.erase = () => { gone = true; Object.keys(localStorage).filter(k => k.startsWith('tr.')).forEach(k => localStorage.removeItem(k)); location.reload(); };
+ACT.erase = async () => { await Promise.race([pushOff(), new Promise(r => setTimeout(r, 2000))]); gone = true; Object.keys(localStorage).filter(k => k.startsWith('tr.')).forEach(k => localStorage.removeItem(k)); location.reload(); };
 
 /* ------------------------------------------------------------------ sample data: an invented athlete, 120 days up to today */
 function demoData() {
@@ -1552,21 +1690,32 @@ function demoData() {
 if (DEMO && (!live('days').length || UI.demoDay !== today() + APP_VERSION)) { DB = demoData(); DIRTY = {}; UI.demoDay = today() + APP_VERSION; saveLS(LS.db, DB); saveLS(LS.ui, UI); M = null; }
 if (!PAGES[UI.tab] || !['home', 'food', 'training', 'health'].includes(UI.tab)) UI.tab = 'home';
 history.replaceState({ n: 0 }, '');
+/** The notice of the other two apps: while the sheet brings what is new, or while a new version comes in.
+    It never stays more than 7 seconds, and a tap goes on without it. */
+let newVersion = false, pillT = 0;
+function pill(t) { let b = $('#upd'); if (!t) { if (b && !newVersion) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = 'upd'; b.onclick = () => b.remove(); document.body.append(b); } b.innerHTML = `<span role="status"><i aria-hidden="true"></i>${t}</span>`; }
+const typing = () => { const a = document.activeElement; return sheetOn() || !!(a && /INPUT|TEXTAREA/.test(a.tagName)); };
+async function freshen() {
+  if (!connected()) return; if (navigator.onLine === false || typing()) return void syncNow(false);
+  pill('Updating…'); clearTimeout(pillT); const t = pillT = setTimeout(pill, 7000);
+  await syncNow(false); while (syncing || (again && connected())) await new Promise(r => setTimeout(r, 100));
+  if (t === pillT) { clearTimeout(t); pill(''); }
+}
 addEventListener('scroll', headerStuck, { passive: true });
 let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (!sheetOn()) render(true); } });
 addEventListener('online', () => scheduleSync(300));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (today() !== lastToday) { if (sheetOn() && ['addfood', 'newfood', 'add', 'body', 'pickday'].includes(shName) && day === lastToday) { closeSheet(); toast('It is a new day'); } if (!sheetOn()) render(true); } if (connected() && (pending() || Date.now() - Date.parse(CONN.lastSync || 0) > 6e4)) syncNow(false); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (today() !== lastToday) { if (sheetOn() && ['addfood', 'newfood', 'add', 'body', 'pickday'].includes(shName) && day === lastToday) { closeSheet(); toast('It is a new day'); } if (!sheetOn()) render(true); } if (connected() && (pending() || Date.now() - Date.parse(CONN.lastSync || 0) > 6e4)) freshen(); keepPush(); } else if (pending()) syncNow(false); });          // on leaving: what was just written goes now, the phone may stop the app
 setInterval(() => { if (document.visibilityState === 'visible' && connected()) syncNow(false); }, 6e5);
 render(); try { if (sessionStorage.getItem('tr.back')) { sessionStorage.removeItem('tr.back'); go('settings'); } } catch {}
-if (connected()) syncNow(false);
+fromNotice(); freshen(); keepPush();
 
 /* offline copy and new versions (sw.js) */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const reg = navigator.serviceWorker.register('sw.js').catch(() => null); let last = 0, waiting = false;
   const check = async () => { if (!navigator.onLine || Date.now() - last < 6e4) return; last = Date.now(); const r = await reg; if (r) r.update().catch(() => {}); if (navigator.serviceWorker.controller) fetch('index.html', { cache: 'no-store' }).catch(() => {}); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); else apply(); }); addEventListener('pageshow', e => { if (e.persisted) check(); });
-  var apply = () => { const a = document.activeElement; if (waiting && !sheetOn() && !(a && /INPUT|TEXTAREA/.test(a.tagName)) && (!stack.length || document.hidden)) { waiting = false; location.reload(); } };
-  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'update' && e.data.version && e.data.version !== APP_VERSION) { waiting = true; apply(); } });
+  var apply = () => { const a = document.activeElement; if (waiting && !sheetOn() && !(a && /INPUT|TEXTAREA/.test(a.tagName)) && (!stack.length || document.hidden)) { waiting = false; newVersion = true; if (!document.hidden) pill('Updating the app…'); setTimeout(() => { if (typing() && !document.hidden) { newVersion = false; waiting = true; pill(''); } else location.reload(); }, document.hidden ? 0 : 900); } };
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'journal') return openJournal(e.data.day); if (e.data && e.data.type === 'update' && e.data.version && e.data.version !== APP_VERSION && !newVersion) { waiting = true; apply(); } });
   setInterval(apply, 3000);
 }
 
