@@ -33,13 +33,13 @@
 :root{color-scheme:dark;
   --bg:#101518;--sky:#283339;--card:#1D262B;--pane:rgba(255,255,255,.065);--card2:#263036;--text:#FFFFFF;--muted:#A3B0B8;--line:rgba(255,255,255,.09);--track:rgba(255,255,255,.12);
   --act:#FFFFFF;--on-act:#101518;
-  --hi:#46C750;--mid:#F2C14E;--lo:#FF5C7E;--strain:#3C9DF2;--sleep:#8DB0C8;--sleep2:#C7DBE8;--sleep3:#5C7F97;--sleep4:#7A8992;
+  --hi:#46C750;--mid:#F2C14E;--lo:#FF5C7E;--strain:#3C9DF2;--stat:#6FB1EA;--sleep:#8DB0C8;--sleep2:#C7DBE8;--sleep3:#5C7F97;--sleep4:#7A8992;
   --good:#5AD663;--bad:#FF8199;--veil:rgba(4,7,9,.62);--nav:#1F282D;--shadow:0 8px 24px rgba(0,0,0,.45);
   --r:12px;--rc:9px;--num:"DIN Alternate","DIN 2014","Bahnschrift","Roboto Condensed",-apple-system,sans-serif}
 :root[data-theme=light]{color-scheme:light;
   --bg:#EEF1F3;--sky:#D9E0E4;--card:#FFFFFF;--pane:#FFFFFF;--card2:#E9EDF0;--text:#12181B;--muted:#56636B;--line:rgba(18,24,27,.1);--track:rgba(18,24,27,.1);
   --act:#12181B;--on-act:#FFFFFF;
-  --hi:#2F9E22;--mid:#A67700;--lo:#D93A5F;--strain:#1677CC;--sleep:#4A7894;--sleep2:#7FA9C2;--sleep3:#3E6680;--sleep4:#A9B5BC;
+  --hi:#2F9E22;--mid:#A67700;--lo:#D93A5F;--strain:#1677CC;--stat:#2F78B7;--sleep:#4A7894;--sleep2:#7FA9C2;--sleep3:#3E6680;--sleep4:#A9B5BC;
   --good:#22801A;--bad:#C22B50;--veil:rgba(18,24,27,.4);--nav:#FFFFFF;--shadow:0 6px 20px rgba(18,24,27,.14)}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -170,7 +170,7 @@ h3{font-size:15px;font-weight:600;margin:0}
 .ch{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .ch svg{display:block;width:100%;overflow:visible}
 .ch text{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
-.ch text.val{font-family:var(--num);font-weight:700;font-size:13px;fill:var(--text)}
+.ch text.val{font-family:var(--num);font-weight:700;font-size:13px;fill:var(--text);paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
 .ch text.on{fill:var(--text);font-weight:700}
 .ch .gl{stroke:var(--line);stroke-width:1}
 .ch .tip{position:absolute;top:-6px;transform:translate(-50%,-100%);background:var(--act);color:var(--on-act);border-radius:7px;padding:5px 9px;font-size:12px;line-height:15px;white-space:nowrap;pointer-events:none;opacity:0;z-index:3;text-align:center}
@@ -236,6 +236,18 @@ textarea{min-height:76px;resize:vertical;display:block;field-sizing:content}
 .wk .dots i.y{background:var(--strain);border-color:var(--strain)}
 .wk .dots i.k{border-radius:2px}
 .wk .dots i.p{background:linear-gradient(90deg,var(--strain) 50%,transparent 50%);border-color:var(--strain)}
+/* figures and charts as in WHOOP's trend view */
+.figs{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px}
+.figs span,.capt,.cap2{font-size:11px;line-height:15px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.figs span{display:block}.figs b{display:block;font-family:var(--num);font-size:28px;line-height:32px;white-space:nowrap}.figs b small{font-size:14px;margin-left:3px}.figs em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.cap2{display:flex;justify-content:space-between;margin:14px 0 10px;padding-top:12px;border-top:1px solid var(--line);color:var(--text)}
+.cap2 i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--muted);opacity:.45;margin-right:6px;vertical-align:-1px}
+.ch text.pv{fill:var(--muted)}
+.wks12 .ch{cursor:pointer}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.duo .card{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;margin:0}.duo .card:only-child{grid-column:1/-1}
+.duo button{display:block;width:100%;text-align:left}.duo .capt{display:flex;align-items:center;justify-content:space-between;min-height:20px;color:var(--text);white-space:nowrap}.duo .capt svg.i{width:15px;height:15px;color:var(--muted)}
+.duo button b{display:block;font-family:var(--num);font-size:30px;line-height:36px;white-space:nowrap}.duo button small{font-size:14px;margin-left:3px}
+.tagc{display:inline-flex;align-items:center;gap:6px;min-height:24px;margin-top:4px;padding:0 8px;border-radius:6px;background:var(--track);font-size:12px;font-weight:600;white-space:nowrap}
 .wkh{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px}
 .wkh b{font-weight:600}
 /* race: a running track, one lap is the whole block */
@@ -291,11 +303,10 @@ details summary svg.i{width:16px;height:16px;color:var(--muted);transition:trans
 details p{margin:0 0 12px;color:var(--muted);font-size:13px;text-wrap:pretty}
 button:not(:disabled):active{opacity:.6}
 @media (hover:hover){.btn:hover,.fab:hover{filter:brightness(.92)}nav button:hover,.row .t:hover{color:var(--text)}}
-@media (max-width:374px){.sync span{display:none}.day button.d{min-width:92px}.dial .n{font-size:26px}.race{grid-template-columns:1fr 112px}.race svg{width:112px;height:67px}.row .v b{font-size:18px}}
+@media (max-width:374px){.sync span{display:none}.day button.d{min-width:92px}.dial .n{font-size:26px}.race{grid-template-columns:1fr 112px}.race svg{width:112px;height:67px}.row .v b{font-size:18px}.figs{gap:8px}.figs span{letter-spacing:.02em}.figs b{font-size:25px}.figs em{width:0;white-space:nowrap}.duo .tagc{padding:0 6px;gap:4px;font-size:11px;letter-spacing:-.01em}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 .jn .tx{white-space:pre-line;color:var(--text);font-size:15px}.jn p{margin:0 0 6px}.jn p:last-child{margin:0}.jn summary{font-weight:400;min-height:0;padding:2px 0;align-items:flex-start;gap:10px}.jn details[open] summary span{display:none}.jn details[open] summary{justify-content:flex-end}
 .jn:has(>details){padding:14px}
-.ch .ref text.val{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -347,9 +358,9 @@ function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
   /** One measure of one day. What you type (weight, waist) wins over the watch. */
   const val = (key, d) => {
     if (key === 'weight' || key === 'fat' || key === 'waist') {
-      const b = body[d]; if (b && has(b[key])) return +b[key];
+      const b = body[d]; if (b && has(b[key]) && +b[key]) return +b[key];
     }
-    const r = days[d]; return r && has(r[key]) ? +r[key] : null;
+    const r = days[d]; return r && has(r[key]) && !(+r[key] === 0 && (key === 'weight' || key === 'fat')) ? +r[key] : null;      // the scale sends 0 when it could not read the fat
   };
   /** Values of the n days before d (d itself out), oldest first, only days with data. */
   const before = (key, d, n) => { const out = []; for (let i = n; i >= 1; i--) { const v = val(key, addDays(d, -i)); if (v !== null) out.push(v); } return out; };
@@ -488,7 +499,7 @@ function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
   /* ---- running */
   const runKm = (a, b) => acts.reduce((s, x) => s + (x.date >= a && x.date <= b && FAMILY(x.type) === 'run' ? n0(x.km) : 0), 0);
   const isRun = s => ['easy', 'key', 'long', 'race'].includes(s.kind);
-  const planKm = (a, b) => sessions.reduce((s, x) => s + (x.date >= a && x.date <= b && isRun(x) && x.status !== 'skipped' ? n0(x.km) || n0(x.min) / 5.4 : 0), 0);
+  const sesKm = x => n0(x.km) || n0(x.min) / 5.4, planKm = (a, b) => sessions.reduce((s, x) => s + (x.date >= a && x.date <= b && isRun(x) && x.status !== 'skipped' ? sesKm(x) : 0), 0);
   /** Was this session done? By hand, or because the watch recorded that sport that day. */
   const doneBy = s => {
     if (s.status === 'done') return true; if (s.status === 'skipped') return false;
@@ -539,7 +550,7 @@ function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
   /** The last day with something from the watch, for "no data yet today". */
   const lastDay = key => { let m = ''; for (const d in days) if (d > m && has(days[d][key])) m = d; return m; };
   return { val, before, usual, avg7, load, dayLoad, strain, toStrain, need, consistency, efficiency, sleep, tonight, guess, recovery, sick, impact, zones, strainTarget, loadRatio, plan, dayType, target, eaten,
-    runKm, planKm, doneBy, partBy, isRun, advice, lastDay, actsOn: d => actsBy[d] || [], foodOn: d => foodBy[d] || [] };
+    runKm, planKm, sesKm, doneBy, partBy, isRun, advice, lastDay, actsOn: d => actsBy[d] || [], foodOn: d => foodBy[d] || [] };
 }
 
 /* ---- how things are written */
@@ -643,7 +654,7 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.23-20';   // raise it together with the cache name in sw.js
+const APP_VERSION = '2026.12.23-21';   // raise it together with the cache name in sw.js
 const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
@@ -801,37 +812,54 @@ function bars(items, { h = 132, max, ref, fmt = N, label = '', show = 'last', pa
   if (ref) s += `<line x1="0" x2="${W}" y1="${y(ref.v)}" y2="${y(ref.v)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
   return wrap(`<svg class="${ref ? 'ref' : ''}" viewBox="0 0 ${W} ${h}" height="${h}">${s}${figs}</svg>`, items.map((it, i) => ({ x: i * step + step / 2, t: it.tip || `<b>${esc(fmt(it.v || 0))}</b><br>${esc(it.l)}` })), label);
 }
-/** A line over days, with your usual range behind. pts: {d, v}; band(d) -> {lo, hi} or null */
-function line(pts, { h = 168, fmt = N, col = 'var(--text)', band, label = '', dots, min, max, pad, slow, none = 'Not enough days yet' } = {}) {
-  const W = chartW(pad), top = 16, bot = 20, H = h - top - bot, L = 2, Rr = 34, n = pts.length, ok = pts.filter(p => p.v !== null);
+/** A fill that fades down to nothing, for the area under a line. */
+const fade = (id, col, a = .4) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="${a}"/><stop offset=".85" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
+const scaleAt = (L, W, y, vs, fmt) => vs.map(g => `<line class="gl" x1="${L}" x2="${W}" y1="${y(g).toFixed(1)}" y2="${y(g).toFixed(1)}"/><text x="0" y="${(y(g) + 4).toFixed(1)}">${esc(fmt(g))}</text>`).join('');
+/** A line over days as WHOOP draws its trends: scale on the left, your usual range as a grey band, a ring on the last day with its value. pts: {d, v}; band(d) -> {lo, hi} or null */
+function line(pts, { h = 168, fmt = N, col = 'var(--text)', band, label = '', min, max, pad, slow, none = 'Not enough days yet' } = {}) {
+  const W = chartW(pad), top = 18, bot = 20, H = h - top - bot, L = 36, Rr = 16, n = pts.length, ok = pts.filter(p => p.v !== null);
   if (ok.length < 2) return `<p class="empty">${none}</p>`;
   const B = band ? pts.map(p => band(p.d)) : [], all = ok.map(p => p.v).concat(B.filter(Boolean).flatMap(b => [b.lo, b.hi]));
   let lo = Math.min(...all), hi = Math.max(...all); const gap = (hi - lo || 1) * .08; lo = min ?? lo - gap; hi = max ?? hi + gap;
-  const x = i => L + i / Math.max(1, n - 1) * (W - L - Rr), y = v => top + H - (v - lo) / (hi - lo) * H;
-  let s = '';
-  for (const g of [hi - gap * (max === undefined ? 1 : 0), (lo + hi) / 2, lo + gap * (min === undefined ? 1 : 0)]) s += `<line class="gl" x1="0" x2="${W - Rr + 4}" y1="${y(g)}" y2="${y(g)}"/><text x="${W}" y="${y(g) + 4}" text-anchor="end">${esc(fmt(g))}</text>`;
-  if (band) { let run = []; const draw = () => { if (run.length > 1) s += `<path d="M${run.map(i => `${x(i).toFixed(1)} ${y(B[i].hi).toFixed(1)}`).join('L')}L${run.slice().reverse().map(i => `${x(i).toFixed(1)} ${y(B[i].lo).toFixed(1)}`).join('L')}z" fill="var(--track)" opacity=".7"/>`; run = []; }; pts.forEach((p, i) => { if (B[i]) run.push(i); else draw(); }); draw(); }
-  let d = '', last = -9; pts.forEach((p, i) => { if (p.v === null) return; d += `${last >= 0 && i - last <= Math.max(slow ? 14 : 3, n / 12) ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`; last = i; });
-  s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-  if (dots || n <= 10 || (slow && ok.length <= 14)) pts.forEach((p, i) => { if (p.v !== null) s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="4.500" fill="${dots ? dots(p) : col}" stroke="var(--card)" stroke-width="2"/>`; });
-  else s += `<circle cx="${x(last)}" cy="${y(pts[last].v)}" r="4.500" fill="${col}" stroke="var(--card)" stroke-width="2"/>`;
-  const k = n <= 8 ? 1 : Math.ceil(n / 5);
-  pts.forEach((p, i) => { if ((n - 1 - i) % k === 0) s += `<text x="${x(i)}" y="${h - 5}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'middle' : 'middle'}">${n <= 8 ? DN[weekday(p.d)][0] + DN[weekday(p.d)][1] : dm(p.d)}</text>`; });
+  const x = i => L + 8 + i / Math.max(1, n - 1) * (W - L - 8 - Rr), y = v => top + H - (v - lo) / (hi - lo) * H, id = 'ln' + chN, P = i => `${x(i).toFixed(1)} ${y(pts[i].v).toFixed(1)}`;
+  let s = fade(id, col);
+  if (band) { let run = []; const draw = () => { if (run.length > 1) s += `<path d="M${run.map(i => `${x(i).toFixed(1)} ${y(B[i].hi).toFixed(1)}`).join('L')}L${run.slice().reverse().map(i => `${x(i).toFixed(1)} ${y(B[i].lo).toFixed(1)}`).join('L')}z" fill="var(--track)" opacity=".8"/>`; run = []; }; pts.forEach((p, i) => { if (B[i]) run.push(i); else draw(); }); draw(); }
+  s += scaleAt(L, W, y, [hi - gap * (max === undefined ? 1 : 0), (lo + hi) / 2, lo + gap * (min === undefined ? 1 : 0)], fmt);
+  const runs = []; let last = -99; pts.forEach((p, i) => { if (p.v === null) return; if (i - last <= Math.max(slow ? 14 : 3, n / 12)) runs[runs.length - 1].push(i); else runs.push([i]); last = i; });
+  s += runs.filter(r => r.length > 1).map(r => { const d = r.map(P).join('L'); return `<path d="M${d}V${top + H}H${x(r[0]).toFixed(1)}z" fill="url(#${id})"/><path d="M${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; }).join('');
   s += `<line class="cur" y1="${top}" y2="${top + H}"/>`;
+  const few = n <= 10 || (slow && ok.length <= 14); pts.forEach((p, i) => { if (p.v !== null && (few || i === last || runs.some(r => r.length === 1 && r[0] === i))) s += `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${i === last ? 5 : 3.6}" fill="var(--card)" stroke="${col}" stroke-width="${i === last ? 2.5 : 2}"/>`; });
+  s += `<text class="val" x="${Math.min(x(last), W - 12).toFixed(1)}" y="${(y(pts[last].v) - 10).toFixed(1)}" text-anchor="middle">${esc(fmt(pts[last].v))}</text>`;
+  const k = n <= 8 ? 1 : Math.ceil(n / 5);
+  pts.forEach((p, i) => { if ((n - 1 - i) % k === 0) s += `<text class="${i === n - 1 ? 'on' : ''}" x="${x(i).toFixed(1)}" y="${h - 5}" text-anchor="middle">${n <= 8 ? DN[weekday(p.d)][0] + DN[weekday(p.d)][1] : dm(p.d)}</text>`; });
   return wrap(`<svg viewBox="0 0 ${W} ${h}" height="${h}">${s}</svg>`, pts.map((p, i) => p.v === null ? null : { x: x(i), t: `<b>${esc(fmt(p.v))}</b><br>${esc(p.tip || longDay(p.d))}` }).filter(Boolean), label);
+}
+/** The small line of a tile, for a measure taken now and then: its 14-day average, dotted over a month or more without readings, a ring at the end. xs: two or more {d, v}, oldest first */
+function spark(xs, W, { h = 92, fmt = N, col = 'var(--stat)', label = '' } = {}) {
+  const top = 12, bot = 18, H = h - top - bot, a = xs[0].d, z = xs[xs.length - 1].d, T = diffDays(a, z), D = xs.map(p => diffDays(a, p.d)), av = xs.map((p, i) => mean(xs.slice(D.findIndex(d => D[i] - d < 14), i + 1).map(q => q.v))), lo = Math.min(...av), hi = Math.max(...av), R = Math.max(hi - lo, .5);
+  const x = i => 2 + D[i] / T * (W - 9), y = i => top + H / 2 - (av[i] - (lo + hi) / 2) / R * (H - 8), P = i => `${x(i).toFixed(1)} ${y(i).toFixed(1)}`, id = 'sp' + chN, runs = [];
+  xs.forEach((p, i) => { if (i && D[i] - D[i - 1] <= 30) runs[runs.length - 1].push(i); else runs.push([i]); });
+  let s = fade(id, col, .45) + [0, 1, 2].map(k => `<line class="gl" x1="0" x2="${W}" y1="${top + H * k / 2}" y2="${top + H * k / 2}"/>`).join('') + `<line class="cur" y1="${top}" y2="${top + H}"/>`;
+  runs.forEach((r, k) => { const d = r.map(P).join('L'), e = xs.length - 1;
+    if (k) s += `<path d="M${P(r[0] - 1)}L${P(r[0])}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="1.5 4" stroke-linecap="round" opacity=".7"/>`;
+    if (r.length > 1) s += `<path d="M${d}V${top + H}H${x(r[0]).toFixed(1)}z" fill="url(#${id})"/><path d="M${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; else if (r[0] !== e) s += `<circle cx="${x(r[0]).toFixed(1)}" cy="${y(r[0]).toFixed(1)}" r="2.5" fill="${col}"/>`;
+    if (r.includes(e)) s += `<circle cx="${x(e).toFixed(1)}" cy="${y(e).toFixed(1)}" r="4.5" fill="var(--card)" stroke="${col}" stroke-width="2.5"/>`; });
+  s += `<text x="0" y="${h - 3}">${dm(a)}</text><text class="on" x="${W}" y="${h - 3}" text-anchor="end">${dm(z)}</text>`;
+  return wrap(`<svg viewBox="0 0 ${W} ${h}" height="${h}">${s}</svg>`, xs.map((p, i) => ({ x: x(i), t: `<b>${esc(fmt(av[i]))}</b> average<br>${esc(fmt(p.v))} on ${dm(p.d)}` })), label);
 }
 /** The day in 15 or 30 minute steps (heart rate, stress). marks: [{from, to, col}] in hours. */
 function dayLine(vals, { h = 150, fmt = N, col = 'var(--text)', label = '', zones, marks = [], max } = {}) {
-  const W = chartW(), top = 10, bot = 20, H = h - top - bot, Rr = 28, n = vals.length, ok = vals.filter(v => v !== null); if (ok.length < 4) return '';
-  const lo = zones ? 0 : Math.floor(Math.min(...ok) / 10) * 10, hi = max || Math.ceil(Math.max(...ok) / 10) * 10, x = i => (i + .5) / n * (W - Rr), y = v => top + H - (v - lo) / (hi - lo) * H;
-  let s = marks.map(m => `<rect x="${m.from / 24 * (W - Rr)}" y="${top}" width="${Math.max(3, (m.to - m.from) / 24 * (W - Rr))}" height="${H}" rx="4" fill="${m.col}" opacity=".22"/>`).join('');
-  for (const g of zones || [lo, Math.round((lo + hi) / 20) * 10, hi]) s += `<line class="gl" x1="0" x2="${W - Rr + 4}" y1="${y(g)}" y2="${y(g)}"/><text x="${W}" y="${y(g) + 4}" text-anchor="end">${fmt(g)}</text>`;
+  const W = chartW(), top = 10, bot = 20, H = h - top - bot, L = 30, w = W - L, n = vals.length, ok = vals.filter(v => v !== null); if (ok.length < 4) return '';
+  const lo = zones ? 0 : Math.floor(Math.min(...ok) / 10) * 10, hi = max || Math.ceil(Math.max(...ok) / 10) * 10, x = i => L + (i + .5) / n * w, y = v => top + H - (v - lo) / (hi - lo) * H;
+  let s = marks.map(m => `<rect x="${L + m.from / 24 * w}" y="${top}" width="${Math.max(3, (m.to - m.from) / 24 * w)}" height="${H}" rx="4" fill="${m.col}" opacity=".22"/>`).join('') + scaleAt(L, W, y, zones || [lo, Math.round((lo + hi) / 20) * 10, hi], fmt);
   let d = '', last = -9; vals.forEach((v, i) => { if (v === null) return; d += `${i - last <= 2 ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; last = i; });
   s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-  for (const t of [0, 6, 12, 18, 24]) s += `<text x="${t / 24 * (W - Rr)}" y="${h - 5}" text-anchor="${t === 0 ? 'start' : 'middle'}">${String(t % 24).padStart(2, '0')}:00</text>`;
+  for (const t of [0, 6, 12, 18, 24]) s += `<text x="${L + t / 24 * w}" y="${h - 5}" text-anchor="${t === 0 ? 'start' : t === 24 ? 'end' : 'middle'}">${String(t % 24).padStart(2, '0')}:00</text>`;
   s += `<line class="cur" y1="${top}" y2="${top + H}"/>`;
   return wrap(`<svg viewBox="0 0 ${W} ${h}" height="${h}">${s}</svg>`, vals.map((v, i) => v === null ? null : { x: x(i), t: `<b>${fmt(v)}</b><br>${String(Math.floor(i * 24 / n)).padStart(2, '0')}:${String(Math.round(i * 1440 / n % 60)).padStart(2, '0')}` }).filter(Boolean), label);
 }
+/** Figures as WHOOP sets them over a chart: a small title in capitals, the figure under it. rows: [title, figure, unit, note] */
+const figures = rows => `<div class="figs">${rows.map(([t, v, u, note]) => `<div><span>${t}</span><b>${v}${u ? `<small>${u}</small>` : ''}</b>${note ? `<em>${note}</em>` : ''}</div>`).join('')}</div>`;
 const series = s => String(s || '').split(',').map(v => v === '' || !isFinite(+v) ? null : +v);
 let tipT = 0;
 function chartTip(e) {
@@ -1120,7 +1148,7 @@ PAGES.trend = k => {
   const M_ = MET[k], n = { W: 7, M: 30, H: 182 }[UI.range] || 30, now = lastN(day, n, k), was = lastN(addDays(day, -n), n, k), av = a => { const f = a.filter(p => p.v !== null && counts(k, p.d)), v = (f.length ? f : a.filter(p => p.v !== null)).map(p => p.v); return v.length ? mean(v) : null; }, cnt = a => a.filter(p => p.v !== null).length;
   let pts = now; if (n > 60) { pts = []; for (let i = 0; i < now.length; i += 7) { const g = now.slice(i, i + 7), v = av(g); pts.push({ d: g[g.length - 1].d, v, tip: `week to ${dm(g[g.length - 1].d)}` }); } }
   const a = av(now), b = av(was), u = usualOf(k, day), slow = SLOW.includes(k), l = slow ? lastOf(k, day, 400) : { v: mv(k, day), d: day }, fm = v => M_.fmt ? M_.fmt(v) : N(v, M_.dec || 0);
-  const col = M_.col || 'var(--text)', rec = k === 'recovery', dif = a !== null && b !== null && (slow || (cnt(now) > 2 && cnt(was) > 2)) ? a - b : null;
+  const col = M_.col || 'var(--stat)', rec = k === 'recovery', dif = a !== null && b !== null && (slow || (cnt(now) > 2 && cnt(was) > 2)) ? a - b : null;
   const chart = M_.bar || rec ? bars(pts.map((p, i) => ({ l: n === 7 ? DN[weekday(p.d)] : String(+p.d.slice(8)), v: p.v, on: i === pts.length - 1, col: rec ? bandVar({ pct: p.v, band: p.v >= 67 ? 'high' : p.v >= 34 ? 'medium' : 'low' }) : col, tip: `<b>${p.v === null ? '--' : fm(p.v)}</b><br>${p.tip || longDay(p.d)}` })), { h: 190, max: M_.max, label: M_.n, fmt: fm, show: n === 7 ? 'all' : 'last' }) : line(pts, { h: 200, fmt: fm, col, band: M_.get || slow ? null : d => metrics().usual(k, d), label: M_.n, slow, none: slow ? 'Only one value in this time' : undefined });
   return { title: M_.s || M_.n, html: `${segs('range', [['W', 'Week'], ['M', 'Month'], ['H', '6 months']], UI.range in { W: 1, M: 1, H: 1 } ? UI.range : 'M')}
   <div class="card"><div class="kp"><div><b>${l && l.v !== null ? mu(k, l.v) : '--'}</b><span>${l && l.v !== null ? dayName(l.d) : 'No data'}</span></div><div><b>${a === null ? '--' : mu(k, a)}</b><span>average</span></div><div><b>${dif === null ? '--' : `${dif > 0 ? '+' : dif < 0 ? '−' : ''}${M_.fmt ? Math.round(Math.abs(dif) * 60) + '<small>min</small>' : N(Math.abs(dif), M_.dec || (Math.abs(dif) < 10 ? 1 : 0))}`}</b><span>against the ${UI.range === 'W' ? 'week' : UI.range === 'H' ? '6 months' : 'month'} before</span></div></div></div>
@@ -1151,16 +1179,24 @@ PAGES.health = () => {
   const m = metrics(), rows = MONITOR.map(k => rangeRow(k, day)).filter(Boolean), out = MONITOR.filter(k => { const v = mv(k, day), u = usualOf(k, day); return v !== null && u && (v > u.hi || v < u.lo); });
   const r = DB.days[day] || {}, sl = series(r.stress_line).map(v => v === null ? null : v * .03), st = mv('stress', day), vo = lastOf('vo2', day, 120), bb = [r.bb_high, r.bb_low];
   const w = lastOf('weight', day, 400), f = lastOf('fat', day, 400), wa = lastOf('waist', day, 400), im = m.impact(journalAnswers(), setting('habits'), today()).filter(x => x.diff !== null).sort((a, b) => a.diff - b.diff);
+  const evo = ['weight', 'fat'].map(k => [k, yearOf(k)]).filter(x => x[1].length > 1);
   return { day: true, html: `<h2 style="margin-top:10px">Health monitor</h2>
   ${rows.length ? `<p class="sub">${m.sick(day) && isToday() ? esc(m.advice(day).fix) : MONITOR.some(k => mv(k, day) !== null && !usualOf(k, day)) ? 'Learning your usual values. It takes 7 nights.' : out.length ? `${out.map(k => MET[k].s || MET[k].n).join(' and ')} outside your usual range.` : rows.length < 3 ? 'Within your usual range, with few values from last night.' : 'Everything within your usual range.'}</p><div class="list">${rows.join('')}</div>` : `<div class="card empty">No values from last night${isToday() ? ' yet' : ''}.</div>`}
   <h2>Stress monitor${more('trend', 'stress', 'Trend')}</h2>
   <div class="card">${st !== null ? `<div class="ct"><span><b class="num" style="font-size:22px">${N(st, 1)}</b> of 3, day average</span><span>${st < 1 ? 'Low' : st < 2 ? 'Medium' : 'High'}</span></div>` : ''}${sl.length > 8 ? dayLine(sl, { zones: [0, 1, 2, 3], max: 3, fmt: v => N(v, v % 1 ? 1 : 0), label: 'Stress through the day, 0 to 3' }) : st === null ? `<p class="empty">${isToday() ? 'No stress data yet today' : 'No stress data that day'}</p>` : ''}${n0(bb[0]) ? `<div class="kp" style="margin-top:14px"><div><b>${bb[0]}</b><span>highest body battery</span></div><div><b>${bb[1]}</b><span>lowest</span></div></div>` : ''}</div>
   <h2>Body<button class="more" data-a="sheet" data-s="body">Add weight</button></h2>
-  <div class="list">${[['weight', w], ['fat', f], ['waist', wa], ['vo2', vo]].map(([k, l]) => `<button class="row" data-a="go" data-p="trend" data-v="${k}"><span class="g t">${MET[k].n}</span><span class="v">${l ? `<b>${mu(k, l.v)}</b><span>${dayName(l.d)}</span>` : '<span>No data</span>'}</span>${go_}</button>`).join('')}</div>
+  ${evo.length ? `<p class="sub">The last twelve months. The line is the 14‑day average.</p><div class="duo">${evo.map(([k, xs]) => bodyTile(k, xs, evo.length < 2)).join('')}</div>` : ''}<div class="list">${[['weight', w], ['fat', f], ['waist', wa], ['vo2', vo]].filter(([k]) => !evo.some(x => x[0] === k)).map(([k, l]) => `<button class="row" data-a="go" data-p="trend" data-v="${k}"><span class="g t">${MET[k].n}</span><span class="v">${l ? `<b>${mu(k, l.v)}</b><span>${dayName(l.d)}</span>` : '<span>No data</span>'}</span>${go_}</button>`).join('')}</div>
   <h2>Habits<button class="more" data-a="sheet" data-s="journal">Open journal</button></h2>
   ${im.length ? `<p class="sub">Your average recovery the morning after, with the habit and without it.</p><div class="list">${im.map(x => `<div class="row"><span class="g"><span class="t">${esc(x.name)}</span><span class="s">${x.yes} days with, ${x.no} without${x.clear ? '' : '. No clear difference yet'}</span></span><span class="v"><b class="${!x.clear ? 'muted' : x.diff > 0 ? 'gd' : 'bd'}">${x.diff > 0 ? '+' : x.diff < 0 ? '−' : ''}${Math.abs(x.diff)}<small>%</small></b></span></div>`).join('')}</div><p class="hint">It shows what goes together, not the cause.</p>` : `<div class="card empty">Answer the journal for a few weeks. With 5 days of each answer you will see here how each habit goes with your recovery.</div>`}
   <h2>Reports</h2><div class="list">${[['journal', '', 'Journal entries'], ['week', '', 'Week in review'], ['trend', 'recovery', 'Recovery trend'], ['trend', 'sleep_h', 'Sleep trend'], ['trend', 'strain', 'Strain trend']].map(([p, v, t]) => `<button class="row" data-a="go" data-p="${p}" data-v="${v}"><span class="g t">${t}</span>${go_}</button>`).join('')}</div>` };
 };
+/** The readings of a body measure in the last twelve calendar months, this one included. */
+function yearOf(k) { let a = day.slice(0, 8) + '01'; for (let i = 0; i < 11; i++) a = addDays(a, -1).slice(0, 8) + '01'; const xs = []; for (let d = a; d <= day; d = addDays(d, 1)) { const v = mv(k, d); if (v !== null) xs.push({ d, v }); } return xs; }
+/** A tile for weight or body fat: the last reading, how far the average of a month has moved since the first one, and the line of the year. */
+function bodyTile(k, xs, alone) {
+  const u = MET[k].u, of = d => mean(xs.filter(p => p.d.slice(0, 7) === d.slice(0, 7)).map(p => p.v)), a = xs[0].d, l = xs[xs.length - 1], df = Math.round((of(l.d) - of(a)) * 10) / 10;
+  return `<div class="card"><button data-a="go" data-p="trend" data-v="${k}"><span class="capt">${MET[k].n}${go_}</span><b>${N(l.v, 1)}<small>${u}</small></b>${a.slice(0, 7) !== l.d.slice(0, 7) ? `<span class="tagc">${df ? `<i class="${df > 0 ? 'up' : 'dn'}" role="img" aria-label="${df > 0 ? 'up' : 'down'}"></i>${N1(Math.abs(df))}${u === '%' ? '' : ' '}${u}` : 'Same'} since ${MN[+a.slice(5, 7) - 1]}</span>` : ''}</button>${spark(xs, alone ? chartW() : (chartW(0) - 8) / 2 - 28, { fmt: v => N(v, 1), label: `${MET[k].n}, 14-day average from ${dm(a)} to ${dm(l.d)}` })}</div>`;
+}
 /** {date: {habit: 1|0}} */
 function journalAnswers() { const o = {}; for (const r of live('journal')) { try { o[r.id] = JSON.parse(r.answers || '{}'); } catch { o[r.id] = {}; } } return o; }
 
@@ -1170,6 +1206,7 @@ SHEETS.body = () => { const b = DB.body[day] || {}, l = k => { const x = lastOf(
     foot: `${b.id && b.deleted !== '1' ? `<button class="btn bad" data-a="delbody">Delete</button>` : ''}<button class="btn" data-a="savebody">Save</button>` }; };
 ACT.savebody = () => { const v = { weight: numText($('#b_w').value), fat: numText($('#b_f').value), waist: numText($('#b_c').value) }; if (!v.weight && !v.fat && !v.waist) return toast('Write at least one value');
   if (v.weight && (+v.weight < 30 || +v.weight > 250)) { $('#b_w').setAttribute('aria-invalid', 'true'); return toast('Check the weight'); }
+  if (v.fat && (+v.fat < 2 || +v.fat > 75)) { $('#b_f').setAttribute('aria-invalid', 'true'); return toast('Check the fat'); }
   put('body', { id: day, ...v, deleted: '' }); closeSheet(); render(true); toast('Saved'); };
 ACT.delbody = () => { closeSheet(); removeRow('body', day, 'Measures'); render(true); };
 
@@ -1269,7 +1306,7 @@ ACT.delitem = d => { closeSheet(); removeRow('food', d.v, 'Food'); render(true);
 /* ------------------------------------------------------------------ Training: race, week, folders by sport */
 const races = () => live('races').sort((a, b) => a.date.localeCompare(b.date));
 const nextRace = d => races().find(r => r.date >= d && !n0(r.result)) || null;
-let wkOf = null, selDay = null;          // the week shown (its Monday) and the day chosen in it; Home keeps its own day
+let wkOf = null, selDay = null, wkEnd = null;          // the week shown (its Monday), the day chosen in it, and the last week of the chart it was touched in; Home keeps its own day
 /** The race as a whole track: one lap is the training block, the white line is the finish. */
 function raceCard(r, full) {
   const m = metrics(), ses = live('sessions').filter(s => s.race === r.id && s.kind !== 'rest'), first = ses.length ? ses.reduce((a, s) => s.date < a ? s.date : a, r.date) : addDays(r.date, -84), left = diffDays(today(), r.date), tot = Math.max(1, diffDays(first, r.date)), f = clamp(1 - left / tot, 0, 1);
@@ -1277,15 +1314,35 @@ function raceCard(r, full) {
   return `<button class="race" data-a="go" data-p="race" data-v="${esc(r.id)}"><span><h3>${esc(r.name)}</h3><span class="dl" style="display:block">${left <= 0 ? 'Today' : left}${left > 0 ? `<small>${left === 1 ? 'day' : 'days'}</small>` : ''}</span><span class="small muted" style="display:block">${longDay(r.date)}${n0(r.goal) ? `<br>Goal ${fmtTime(+r.goal)}` : ''}${full ? `<br>${N1(r.km)} km${n0(r.goal) ? ` at ${fmtPace(r.goal / r.km)} /km` : ''}` : ''}${past.length ? `<br>${done} of ${past.length} sessions done` : ''}</span></span>
   <svg viewBox="0 0 300 180" aria-hidden="true"><path class="ln" d="M90 11H210A79 79 0 0 1 210 169H90A79 79 0 0 1 90 11Z"/><path class="ln" d="M90 38H210A52 52 0 0 1 210 142H90A52 52 0 0 1 90 38Z"/><path class="ln" d="M90 65H210A25 25 0 0 1 210 115H90A25 25 0 0 1 90 65Z"/><path class="pr" d="M210 169A79 79 0 0 0 210 11H90A79 79 0 0 0 90 169H210" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - f * 100}"/><path class="fin" d="M210 102V180"/></svg></button>`;
 }
+/** The week in figures and, under them, the kilometres of twelve weeks as one line over its plan. Touch a week and everything moves to it. */
+function weekSummary(m, w) {
+  const t = today(), now = monday(t), sum = (f, a) => f(a, addDays(a, 6)); let end = now; for (let i = 1; i < 4; i++) if (sum(m.planKm, addDays(now, 7 * i))) end = addDays(now, 7 * i);          // up to three planned weeks ahead
+  if (wkOf && wkEnd && w <= wkEnd && w >= addDays(wkEnd, -77)) end = wkEnd; else { wkEnd = null; if (w > end) end = w; if (w < addDays(end, -77)) end = addDays(w, 77); }          // a touched week stays under the finger
+  const ws = [...Array(12)].map((_, i) => addDays(end, 7 * i - 77)), km = ws.map(a => sum(m.runKm, a)), pl = ws.map(a => sum(m.planKm, a)), at = ws.indexOf(w), last = ws.filter(a => a <= t).length - 1; if (!km.some(Boolean) && !pl.some(Boolean)) return '';
+  const runs = activities().filter(a => FAMILY(a.type) === 'run' && a.date >= w && a.date <= addDays(w, 6)), min = runs.reduce((s, a) => s + (n0(a.min) || n0(a.km) * n0(a.pace) || m.guess(a)), 0), nb = pl.some(Boolean) ? '&nbsp;' : '', to = addDays(w, 6) < t ? addDays(w, 6) : t, ses = live('sessions').filter(s => m.isRun(s) && s.status !== 'skipped' && s.date >= w && s.date <= addDays(w, 6)), lg = Math.max(0, ...ses.map(m.sesKm));
+  const K = figures(w > t ? [['Planned', pl[at] ? N1(pl[at]) : '--', pl[at] ? 'km' : '', nb], ['Runs', ses.length || '--'], ['Longest', lg ? N1(lg) : '--', lg ? 'km' : '']]
+    : [['Distance', N1(km[at]), 'km', pl[at] ? `of ${N1(pl[at])} planned` : nb], ['Time', min ? fmtMin(min) : '--', '', min && runs.some(a => !n0(a.min)) ? 'estimated' : ''], ['4-week average', N1(m.runKm(addDays(to, -27), to) / 4), 'km']]);
+  const W = chartW(), top = 24, bot = 34, h = 124 + top + bot, H = h - top - bot, cw = W / 12, x = i => cw * (i + .5), y = v => top + H - v / Math.max(...km, ...pl) * H, pt = (v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`, B = y(0), done = km.slice(0, last + 1);
+  let s = fade('wkg', 'var(--strain)', .5) + `<rect class="sel" x="${(cw * at).toFixed(1)}" y="${top - 22}" width="${cw.toFixed(1)}" height="${h - top + 22}" rx="6" fill="var(--track)"/>` + [0, 1, 2, 3].map(k => `<line class="gl" x1="0" x2="${W}" y1="${(top + H * k / 3).toFixed(1)}" y2="${(top + H * k / 3).toFixed(1)}"/>`).join('');
+  for (let i = 0; i < 12; i++) if (pl[i] && !pl[i - 1]) { let e = i; while (pl[e + 1]) e++; const d = e > i ? pl.slice(i, e + 1).map((v, k) => pt(v, i + k)).join('L') : `${x(i) - 9} ${y(pl[i])}L${x(i) + 9} ${y(pl[i])}`; s += `<path class="plan" d="M${d}V${B}H${e > i ? x(i) : x(i) - 9}z" fill="var(--muted)" opacity=".26"/>`; }
+  if (done.length) { const L = done.map(pt).join('L'); s += `<path d="M${L}V${B}H${x(0)}z" fill="url(#wkg)"/><path class="run" d="M${L}" fill="none" stroke="var(--strain)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`; }
+  const V = i => i > last ? pl[i] : km[i], ring = (i, r, c) => `<circle cx="${x(i).toFixed(1)}" cy="${y(V(i)).toFixed(1)}" r="${r}" fill="var(--card)" stroke="${c}" stroke-width="${r > 4 ? 2.8 : 2}"/>`; s += done.map((_, i) => i === at ? '' : ring(i, 3.4, 'var(--strain)')).join('') + ring(at, 5.4, at > last ? 'var(--muted)' : 'var(--strain)');
+  ws.forEach((_, i) => { if (i > last && !pl[i]) return;      // above its point; beside a steep line it moves to the free side, so it never floats up to the plan
+    const up = k => k < 0 || k > 11 || (k > last && i <= last) ? 0 : Math.max(0, y(V(i)) - y(V(k))) * .4, l = up(i - 1), r = up(i + 1), v = N(V(i)), dx = Math.max(l, r) <= 18 || Math.min(l, r) > 18 ? 0 : (v.length * 3.5 + 1) * (l > r ? 1 : -1);
+    s += `<text class="val ${i > last ? 'pv' : ''}" x="${(x(i) + dx).toFixed(1)}" y="${(y(V(i)) - Math.min(dx ? Math.min(l, r) : Math.max(l, r), 18) - (i === at ? 10 : 8)).toFixed(1)}" text-anchor="middle">${v}</text>`; });
+  s += ws.map((a, i) => `<text class="${i === at ? 'on' : ''}" x="${x(i).toFixed(1)}" y="${h - 5}" text-anchor="middle">${+a.slice(8)}</text>${(i ? a.slice(5, 7) !== ws[i - 1].slice(5, 7) : a.slice(5, 7) === ws[1].slice(5, 7)) || i === at ? `<text class="${i === at ? 'on' : ''}" x="${x(i).toFixed(1)}" y="${h - 19}" text-anchor="middle">${MN[+a.slice(5, 7) - 1]}</text>` : ''}`).join('');
+  return `<div class="card wks12">${K}<div class="cap2"><span>Kilometres a week</span>${pl.some(Boolean) ? '<span><i></i>Planned</span>' : ''}</div><div class="ch" data-a="wkat" data-v="${ws[0]}" role="img" aria-label="Kilometres run each week: ${ws.slice(0, last + 1).map((a, i) => `${dm(a)} ${N(km[i])}`).join(', ')}"><svg viewBox="0 0 ${W} ${h}" height="${h}">${s}</svg></div></div>`;
+}
+ACT.wkat = (d, b, e) => { const r = b.getBoundingClientRect(), i = clamp(Math.floor((e.clientX - r.left) / r.width * 12), 0, 11); wkOf = addDays(d.v, 7 * i); wkEnd = addDays(d.v, 77); selDay = null; render(true); };
 PAGES.training = () => {
-  const m = metrics(), t = today(), w = wkOf || monday(t), ds = [...Array(7)].map((_, i) => addDays(w, i)), race = nextRace(t), km = m.runKm(w, ds[6]), pk = m.planKm(w, ds[6]), sel = ds.includes(selDay) ? selDay : ds.includes(t) ? t : ds[0], items = m.plan(sel), acts = m.actsOn(sel).filter(a => !items.some(s => m.doneBy(s) === a)), n = diffDays(monday(t), w) / 7;
+  const m = metrics(), t = today(), w = wkOf || monday(t), ds = [...Array(7)].map((_, i) => addDays(w, i)), race = nextRace(t), sel = ds.includes(selDay) ? selDay : ds.includes(t) ? t : ds[0], items = m.plan(sel), acts = m.actsOn(sel).filter(a => !items.some(s => m.doneBy(s) === a)), n = diffDays(monday(t), w) / 7;
   const fam = f => activities().filter(a => FAMILY(a.type) === f), a28 = addDays(t, -27), F = [['run', 'Running', x => `${N1(m.runKm(a28, t))} km in 4 weeks`], ['gym', 'Gym', x => `${plural(x.filter(a => a.date >= a28).length, 'session')} in 4 weeks`], ['swim', 'Swimming', x => `${plural(x.filter(a => a.date >= a28).length, 'session')} in 4 weeks`]];
   const rest = activities().filter(a => ['ride', 'walk', 'other'].includes(FAMILY(a.type)));
   return { title: 'Training', html: `<div class="card">${race ? raceCard(race) : `<div class="empty">No race ahead. Pick one and the sessions are laid out week by week.<br><button class="btn" data-a="sheet" data-s="race">Plan a race</button></div>`}</div>
   <h2>${n === 0 ? 'This week' : n === 1 ? 'Next week' : n === -1 ? 'Last week' : `${dm(w)} to ${dm(ds[6])}`}<span style="display:flex;margin:-10px -8px -10px 0"><button class="ib" data-a="wk" data-n="-7" aria-label="Week before">${ico('left')}</button><button class="ib" data-a="wk" data-n="7" aria-label="Next week">${ico('right')}</button></span></h2>
+  ${weekSummary(m, w)}
   <div class="card"><div class="wk">${ds.map(d => { const p = m.plan(d).filter(s => s.kind !== 'rest'), ac = m.actsOn(d), loose = ac.filter(a => !p.some(s => m.doneBy(s) === a)); return `<button class="${d === sel ? 'on' : ''}" data-a="pick" data-v="${d}" aria-label="${longDay(d)}, ${plural(p.length, 'session')}" aria-pressed="${d === sel}"><span>${DN[weekday(d)]}</span><b>${+d.slice(8)}</b><span class="dots">${p.map(s => `<i class="${m.doneBy(s) ? 'y' : m.partBy(s) ? 'p' : ''} ${['key', 'long', 'race'].includes(s.kind) ? 'k' : ''}"></i>`).join('')}${loose.map(() => '<i class="y"></i>').join('')}</span></button>`; }).join('')}</div>
-  <div class="lg" style="margin:8px 2px 12px"><span><i style="border:1.5px solid var(--muted);border-radius:50%"></i>planned</span><span><i style="border:1.5px solid var(--muted)"></i>hard or long</span><span><i style="background:var(--strain);border-radius:50%"></i>done</span></div>
-  <div class="meters">${pk || km ? (pk ? meter('Running', Math.round(km * 10) / 10, Math.round(pk * 10) / 10, 'km', '', 'var(--strain)') : `<span class="m"><span>Running</span><span><b>${N1(km)}</b> <span class="muted">km</span></span></span>`) : ''}</div></div>
+  <div class="lg" style="margin:8px 2px 0"><span><i style="border:1.5px solid var(--muted);border-radius:50%"></i>planned</span><span><i style="border:1.5px solid var(--muted)"></i>hard or long</span><span><i style="background:var(--strain);border-radius:50%"></i>done</span></div></div>
   <h2>${dayName(sel)}<button class="more" data-a="newses" data-v="${sel}">Add session</button></h2>
   <div class="list">${items.map(s => sesRow(s)).join('')}${acts.map(a => actRow(a)).join('')}${!items.length && !acts.length ? '<p class="empty">Nothing planned</p>' : ''}</div>
   <h2>Sports</h2><div class="list">${F.map(([f, n, s]) => { const x = fam(f); return `<button class="row" data-a="go" data-p="${f}"><span class="ic">${ico(SPORT[f][0])}</span><span class="g"><span class="t">${n}</span><span class="s">${s(x)}</span></span>${go_}</button>`; }).join('')}${rest.length ? `<button class="row" data-a="go" data-p="others"><span class="ic">${ico('other')}</span><span class="g"><span class="t">Other activities</span><span class="s">${plural(rest.length, 'activity', 'activities')}</span></span>${go_}</button>` : ''}</div>
@@ -1303,7 +1360,7 @@ PAGES.run = () => {
   const m = metrics(), xs = byDate('run'), ws = weeksBack(12, (a, b) => m.runKm(a, b)), t = today(), a28 = addDays(t, -27), last = xs.filter(a => a.date >= a28), easy = xs.filter(a => has(a.hr) && +a.hr <= +setting('hr_easy') && n0(a.km) >= 4 && n0(a.pace)).slice(0, 14).reverse();
   const z = m.zones(a28, t), zt = z.reduce((a, b) => a + b, 0), lr = m.loadRatio(t), long = last.reduce((a, x) => Math.max(a, n0(x.km)), 0), hard = z[3] + z[4];
   const best = [['5 km', 5, 5.6], ['10 km', 10, 10.9], ['Half marathon', 21.0975, 22.2], ['Marathon', 42.195, 43.5]].map(([n, lo, hi]) => { const c = xs.filter(a => !races().some(r => r.date === a.date && n0(r.result)) && n0(a.km) >= lo - .05 && n0(a.km) <= hi && n0(a.min)).sort((p, q) => p.min / p.km - q.min / q.km)[0], r = races().filter(r => Math.abs(r.km - lo) < .3 && n0(r.result)).sort((p, q) => p.result - q.result)[0]; const ct = c && c.min / c.km * lo, lv = levelFor(lo, races(), '9999-01-01', 1e7); return r && (!c || +r.result <= ct) ? { n, t: +r.result, d: r.date } : c && (!lv || ct <= lv.min * 1.03) ? { n, t: ct, d: c.date } : null; }).filter(Boolean);      // an ordinary run is not a best time
-  return { title: 'Running', html: `<div class="card"><div class="ct"><b>Kilometres a week</b></div>${bars(ws.map((w, i) => ({ l: `${+w.a.slice(8)}/${+w.a.slice(5, 7)}`, v: Math.round(w.v * 10) / 10, ghost: i === 11 ? m.planKm(w.a, w.b) : 0, on: i === 11, tip: `<b>${N1(w.v)} km</b><br>${dm(w.a)} to ${dm(w.b)}` })), { label: 'Kilometres run each week', fmt: v => N(v) })}<div class="lg"><span><i style="background:var(--strain)"></i>Done</span><span><i class="pl"></i>Planned this week</span></div></div>
+  return { title: 'Running', html: `<div class="card"><div class="ct"><b>Kilometres a week</b></div>${bars(ws.map((w, i) => ({ l: `${+w.a.slice(8)}/${+w.a.slice(5, 7)}`, v: w.v, ghost: i === 11 ? m.planKm(w.a, w.b) : 0, on: i === 11, tip: `<b>${N1(w.v)} km</b><br>${dm(w.a)} to ${dm(w.b)}` })), { label: 'Kilometres run each week', fmt: v => N(v) })}<div class="lg"><span><i style="background:var(--strain)"></i>Done</span><span><i class="pl"></i>Planned this week</span></div></div>
   <div class="card"><div class="kp"><div><b>${N1(m.runKm(a28, t) / 4)}<small>km</small></b><span>a week, last 4</span></div><div><b>${N1(long)}<small>km</small></b><span>longest, 4 weeks</span></div><div><b>${loadPct(lr)}</b><span>${loadWord(lr)}</span></div></div>${lr ? `<p class="hint">${lr.ratio > 1.5 ? 'Far above what you are used to. Hold it here.' : lr.ratio > 1.3 ? 'Growing fast. Do not add more this week.' : lr.ratio < .8 ? 'Lighter than your month.' : 'In line with your last month.'}</p>` : ''}</div>
   ${zt ? `<h2>Zones, last 4 weeks</h2><div class="card">${zoneTable(z)}<p class="hint">${Math.round(hard / zt * 100)}% of the time was hard (zones 4 and 5). In a race block about 20% is common.</p></div>` : ''}
   ${easy.length > 3 ? `<h2>Easy runs</h2><div class="card"><div class="ct"><span>Pace of the runs under ${setting('hr_easy')} bpm. Lower is faster.</span></div>${line(easy.map(a => ({ d: a.date, v: +a.pace, tip: `${longDay(a.date)}, HR ${Math.round(a.hr)}` })), { fmt: v => fmtPace(v), col: 'var(--strain)', label: 'Pace of the easy runs' })}</div>` : ''}
