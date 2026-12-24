@@ -117,6 +117,33 @@ h3{font-size:15px;font-weight:600;margin:0}
 .big .n small{font-size:28px;margin:10px 0 0 2px}
 .big p{margin:0;max-width:34ch;text-wrap:pretty}
 .big p b{display:block;font-size:17px;margin-bottom:2px}
+/* yes and no, side by side */
+.yn{display:flex;gap:6px;flex:none}
+.yn button{position:relative;min-width:52px;min-height:36px;border-radius:18px;background:var(--card2);color:var(--muted);font-size:13px;font-weight:600;text-align:center}
+.yn button::after{content:"";position:absolute;inset:-6px 0}
+.yn button.on{background:var(--act);color:var(--on-act)}
+.ask p.t{margin:0 0 10px;font-weight:600}
+/* a month of days: the ring of each one in the colour of its recovery */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px 0;justify-items:center}
+.cal i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);height:18px}
+.cal span,.cal button{position:relative;display:grid;place-items:center;width:min(34px,100%);aspect-ratio:1;border-radius:50%;border:2.5px solid var(--b,transparent);font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+.cal button::after{content:"";position:absolute;inset:-3px -5px}
+.cal span[style]{border-color:var(--c);color:var(--text)}
+.cal button[style*="--c"]{background:var(--c);color:var(--on-act)}
+.cal .off{opacity:.35}
+/* an effect with its margin, zero in the middle */
+.mar{position:relative;display:block;height:18px;margin-top:4px}
+.mar::before{content:"";position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--track)}
+.mar s{position:absolute;left:50%;top:2px;width:2px;height:14px;margin-left:-1px;background:var(--muted)}
+.mar u{position:absolute;top:7px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) 42%,transparent)}
+.mar i{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--muted);border:3px solid var(--card)}
+.mar i.gd{background:var(--good)}.mar i.bd{background:var(--bad)}
+/* the weeks of an experiment */
+.exp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.exp span{display:grid;place-items:center;height:38px;border-radius:var(--rc);border:1.5px solid var(--muted);font-family:var(--num);font-weight:700;font-size:16px;color:var(--muted)}
+.exp .on{background:var(--act);border-color:var(--act);color:var(--on-act)}
+.exp .past{opacity:.45}.exp .at{outline:2px solid var(--strain);outline-offset:2px}
+.figs .late{opacity:.4}
 /* the coach line */
 .say{display:flex;gap:12px;align-items:flex-start;text-wrap:pretty}
 .say svg.i{margin-top:1px;color:var(--muted)}
@@ -322,7 +349,7 @@ details summary{list-style:none;cursor:pointer;min-height:44px;display:flex;alig
 details summary::-webkit-details-marker{display:none}
 details[open] summary svg.i{transform:rotate(90deg)}
 details summary svg.i{width:16px;height:16px;color:var(--muted);transition:transform .15s}
-details p{margin:0 0 12px;color:var(--muted);font-size:13px;text-wrap:pretty}
+details p b{color:var(--text)}details p{margin:0 0 12px;color:var(--muted);font-size:13px;text-wrap:pretty}
 button:not(:disabled):active{opacity:.6}
 @media (hover:hover){.btn:hover,.fab:hover{filter:brightness(.92)}nav button:hover,.row .t:hover{color:var(--text)}}
 @media (max-width:374px){.sync span{display:none}.day button.d{min-width:92px}.dial .n{font-size:26px}.race{grid-template-columns:1fr 112px}.race svg{width:112px;height:67px}.row .v b{font-size:18px}.figs{gap:8px}.figs span{letter-spacing:.02em}.figs b{font-size:25px}.figs em{width:0;white-space:nowrap}.duo .tagc{padding:0 6px;gap:4px;font-size:11px;letter-spacing:-.01em}}
@@ -367,8 +394,24 @@ const sdOf = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (
 const FAMILY = t => { t = String(t || '').toLowerCase();
   return /run/.test(t) ? 'run' : /swim/.test(t) ? 'swim' : /strength|gym|weight_training/.test(t) ? 'gym' : /cycl|bik|ride|spin/.test(t) ? 'ride' : /walk|hik/.test(t) ? 'walk' : 'other'; };
 
+/* ---- what is usual */
+const median = a => { const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+/** The middle of some values and how far they usually move around it (sd), neither of them changed by one odd night.
+    What the watch gives in whole numbers would often show no movement at all: there, the usual spread without its ends. */
+function centre(a, whole, floor = 0) {
+  const c = median(a), k = Math.floor(a.length * .1), t = whole ? a.slice().sort((x, y) => x - y).slice(k, a.length - k) : a.map(x => Math.abs(x - c));
+  return { c, s: Math.max(whole ? sdOf(t) * (1 + 5.2 * k / a.length) : 1.4826 * median(t), floor), n: a.length };
+}
+const WHOLE = ['rhr', 'hr_sleep', 'spo2'], WIDE = 2.5;
+const FLOOR = { hrv: .06, rhr: 1.5, hr_sleep: 1.5, spo2: 1, skin_temp: .2, resp: .4, sleep_h: .5, weight: .4, steps: 1500, fat: .4 };      // HRV goes in logarithms: .06 is 6 %
+const ALIVE = ['weight', 'fat', 'hrv', 'rhr', 'hr_sleep', 'resp', 'spo2'];      // never zero or less: that is the watch or the scale saying it could not read it
+const NIGHTLY = ['hrv', 'rhr', 'hr_sleep', 'spo2', 'skin_temp', 'resp', 'sleep_h', 'deep_h', 'rem_h', 'stress_sleep'], ENOUGH = 14, FIRM = 21;      // nights to say something, and to be sure of it
+const FORMULA = '2';                  // of the recovery. Another number, and the mornings already kept are worked out again
+/** The five of the health monitor and the direction that is bad news. */
+const VITALS = { hrv: -1, rhr: 1, resp: 1, spo2: -1, skin_temp: 1 };
+
 /** Everything the screens ask, computed once per change of the data (memo by date). */
-function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
+function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {}, races = [], scores = {}, now = '' }) {
   const memo = new Map();
   const once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
   const actsBy = {}; for (const a of acts) (actsBy[a.date] = actsBy[a.date] || []).push(a);
@@ -383,63 +426,84 @@ function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
     if (key === 'weight' || key === 'fat' || key === 'waist') {
       const b = body[d]; if (b && has(b[key]) && +b[key]) return +b[key];
     }
-    const r = days[d]; return r && has(r[key]) && !(+r[key] === 0 && (key === 'weight' || key === 'fat')) ? +r[key] : null;      // the scale sends 0 when it could not read the fat
+    const r = days[d]; return r && has(r[key]) && !(+r[key] <= 0 && ALIVE.includes(key)) ? +r[key] : null;
   };
   /** Values of the n days before d (d itself out), oldest first, only days with data. */
   const before = (key, d, n) => { const out = []; for (let i = n; i >= 1; i--) { const v = val(key, addDays(d, -i)); if (v !== null) out.push(v); } return out; };
-  const MIN_SD = { hrv: 4, rhr: 1.5, sleep_h: .5, resp: .4, weight: .4, steps: 1500, fat: .4 };
-  /** What is usual for you: mean ± 2 standard deviations of the last 30 days, so that a value outside means something. Needs 7 days. */
-  const usual = (key, d) => once('u' + key + d, () => {
-    const a = before(key, d, 30); if (a.length < 7) return null;
-    const m = mean(a), s = Math.max(sdOf(a), MIN_SD[key] || 0);
-    return { mean: m, lo: m - 2 * s, hi: m + 2 * s, sd: s, n: a.length };
-  });
-  /** Average of the last 7 days with data, today in. */
-  const avg7 = (key, d) => { const a = before(key, addDays(d, 1), 7); return a.length ? mean(a) : null; };
+  /** Did you say you were ill? What today says wins; with nothing said today, yesterday's holds. */
+  const ill = d => { const t = (journal[d] || {}).sick, y = (journal[addDays(d, -1)] || {}).sick; return (t === 0 || t === 1 ? t : y) === 1; };
+  /** The last n values before d within `span` days. Today is out, and so are the days you said you were ill. */
+  const back = (key, d, n, span) => { const out = []; for (let i = 1; i <= span && out.length < n; i++) { const x = addDays(d, -i), v = val(key, x); if (v !== null && !ill(x)) out.push(v); } return out; };
+  const range = (key, a, wide = a) => {
+    const nightly = NIGHTLY.includes(key); if (a.length < (nightly ? ENOUGH : 7)) return null; const ln = key === 'hrv', f = ln ? Math.exp : x => x;
+    const { c, n } = centre(ln ? a.map(Math.log) : a, WHOLE.includes(key), FLOOR[key]), { s } = centre(ln ? wide.map(Math.log) : wide, WHOLE.includes(key), FLOOR[key]);
+    const q = p => { const v = a.slice().sort((x, y) => x - y), i = p * (v.length - 1), k = Math.floor(i); return v[k] + (i - k) * ((v[k + 1] ?? v[k]) - v[k]); }, w = FLOOR[key] || 0;      // what depends on what you did in the day (steps, calories): eight days of every ten
+    return { mid: f(c), lo: nightly ? f(c - WIDE * s) : Math.min(q(.1), c - w), hi: nightly ? f(c + WIDE * s) : Math.max(q(.9), c + w), sd: s, c, n, firm: n >= FIRM || !nightly, z: v => ((ln ? Math.log(v) : v) - c) / s };
+  };
+  /** What is usual for you: the middle of your last 30 values (within 60 days), and how far you usually move around it, which needs more nights to be steady: up to 90. */
+  const usual = (key, d) => once('u' + key + d, () => range(key, back(key, d, 30, 60), back(key, d, 90, 120)));
 
   /* ---- strain: 0-21, each point costs more than the one before */
-  /** Load of one activity: Garmin's own when there is one, else from minutes and heart rate (Banister TRIMP). */
   /** Minutes of an activity noted without its time: your usual pace, or how long that sport usually takes you. */
   const guess = a => {
     const f = FAMILY(a.type), mid = xs => { xs.sort((p, q) => p - q); return xs[Math.floor(xs.length / 2)]; };
     if (f === 'run' || n0(a.km)) return n0(a.km) * once('pace' + f, () => mid(acts.filter(x => FAMILY(x.type) === f && n0(x.km) >= 5 && n0(x.min)).map(x => x.min / x.km)) || { run: 5.3, swim: 22, ride: 2.3, walk: 12 }[f] || 0);
     return once('time' + f, () => mid(acts.filter(x => FAMILY(x.type) === f && n0(x.min)).map(x => +x.min)) || { gym: 50, swim: 30 }[f] || 0);
   };
+  const minutes = a => n0(a.min) || n0(a.km) * n0(a.pace) || guess(a);
+  const restOf = d => val('rhr', d) ?? cfg.rhr_default, trimp = (min, x) => min * x * .64 * Math.exp(1.92 * x);       // Banister: x is the share of your heart rate reserve
+  /** Load of one activity: Garmin's own when there is one, else from minutes and heart rate. */
   const load = a => {
     if (has(a.load) && +a.load > 0) return +a.load;
-    const min = n0(a.min) || n0(a.km) * n0(a.pace) || guess(a); if (!min) return 0;
-    const max = cfg.hr_max, rest = val('rhr', a.date) ?? cfg.rhr_default;
-    if (has(a.hr) && +a.hr > rest) { const x = clamp((+a.hr - rest) / (max - rest), 0, 1); return min * x * .64 * Math.exp(1.92 * x); }
+    const min = minutes(a), rest = restOf(a.date); if (!min) return 0;
+    if (has(a.hr) && +a.hr > rest) return trimp(min, clamp((+a.hr - rest) / (cfg.hr_max - rest), 0, 1));
     return min * ({ run: 1.3, ride: 1, swim: .9, gym: .55, walk: .25, other: .5 })[FAMILY(a.type)];
   };
+  /** Garmin's load is a little more than the one worked out from the heart rate: how much, in your own runs. */
+  const rate = () => once('rate', () => { const xs = acts.filter(a => FAMILY(a.type) === 'run' && n0(a.load) > 0 && n0(a.min) >= 20 && n0(a.hr)).map(a => { const r = restOf(a.date); return a.load / trimp(+a.min, clamp((a.hr - r) / (cfg.hr_max - r), .3, 1)); }); return xs.length >= 10 ? clamp(median(xs), .8, 2) : 1.3; });
   const toStrain = L => 21 * (1 - Math.exp(-L / 176));
+  const two = (d, k) => { const r = days[d], p = r && r[k] ? String(r[k]).split(',') : []; return p.length === 2 && has(p[0]) && has(p[1]) ? p.map(Number) : null; };
+  /** Calories of an activity noted without them, or they would count again as moving about. */
+  const burnt = a => n0(a.kcal) || (FAMILY(a.type) === 'run' && n0(a.km) ? a.km * 70 : minutes(a) * ({ run: 11, ride: 8, swim: 8, gym: 6, walk: 4.5, other: 6 })[FAMILY(a.type)]);
   const dayLoad = d => once('l' + d, () => {
-    const as = actsBy[d] || [], w = as.reduce((s, a) => s + load(a), 0);
-    const act = val('kcal_active', d), used = as.reduce((s, a) => s + n0(a.kcal), 0);
-    const life = act === null ? 0 : clamp((act - used) / 22, 0, 45);        // the rest of the day also counts, a little
-    return { workouts: w, life, total: w + life, known: as.length > 0 || act !== null };
+    const as = actsBy[d] || [], w = as.reduce((s, a) => s + load(a), 0), act = val('kcal_active', d), h = two(d, 'hr_life');
+    const own = as.filter(a => a.source === 'app' || a.source === 'log').reduce((s, a) => s + load(a), 0);              // written by hand: the watch saw it as part of the day
+    const heart = h ? Math.max(0, h[0] * rate() - own) : 0, moved = act === null ? 0 : clamp((act - as.reduce((s, a) => s + burnt(a), 0)) / 22, 0, 45);
+    const life = Math.max(heart, moved);                                                // the rest of the day: what your heart worked, or what you moved about
+    return { workouts: w, life, heart, total: w + life, known: as.length > 0 || act !== null || !!h, measured: h ? h[1] : null };
   });
-  const strain = d => { const L = dayLoad(d); return L.known ? toStrain(L.total) : null; };
+  /** Was the watch on, so that a day with nothing is really a day of rest? */
+  const worn = d => { if ((actsBy[d] || []).length) return true; const L = dayLoad(d), st = val('steps', d); return !L.known ? false : L.measured !== null ? L.measured >= 720 : st === null || st >= 1000; };
+  /** A day already over with the watch left at home has no strain: a zero would say you rested. It is over when it is before today, whether or not a later day has a row: Garmin leaves none for a day without the watch. */
+  const end = now || Object.keys(days).sort().pop() || '', strain = d => { const L = dayLoad(d); return L.known && (worn(d) || d >= end) ? toStrain(L.total) : null; };
 
   /* ---- sleep: hours slept against the hours you needed */
-  const need = d => once('n' + d, () => {
-    const y = strain(addDays(d, -1)), extra = y === null ? 0 : Math.max(0, y - 10) * .05;     // a hard day: up to +33 min
-    let debt = 0; for (let i = 1; i <= 3; i++) { const h = val('sleep_h', addDays(d, -i)); if (h !== null) debt += Math.max(0, cfg.sleep_target - h); }
-    return { total: cfg.sleep_target + extra + Math.min(.75, debt * .25), base: cfg.sleep_target, extra, debt: Math.min(.75, debt * .25) };
-  });
   /** Minutes from noon, so that 23:30 and 00:30 are one hour apart. */
   const clock = t => { const m = /^(\d\d?):(\d\d)/.exec(t || ''); return m ? (+m[1] * 60 + +m[2] + 720) % 1440 : null; };
-  /** How close bed and wake times are to your last 7 nights: 100 = the same, 0 = two hours or more away. */
+  /** The night that ends on d, in minutes from the noon before it. */
+  const night = d => { const r = days[d], a = r ? clock(r.bed) : null, b = r ? clock(r.wake) : null; if (a === null || b === null) return null; const to = (b + 720) % 1440 + 720; return { from: to - ((b - a + 1440) % 1440 || 1440), to }; };
+  /** Hours more for the strain of the day before (WHOOP's patent): 12 min after a strain of 10, half an hour after 14, 50 min after 17. */
+  const extraFor = S => S === null ? 0 : 102 / (1 + Math.exp((17 - S) / 3.5)) / 60;
+  const naps = d => val('naps_h', d) || 0;
+  /** What you owe each night: half of what the night before was short of, two hours at most. Nights without data change nothing; a week without them wipes it. */
+  const debts = () => once('debt', () => {
+    const o = {}, ks = Object.keys(days).filter(d => val('sleep_h', d) !== null).sort(); if (!ks.length) return { o, end: '', owe: 0 };
+    let owe = 0, gap = 0; const end = addDays(ks[ks.length - 1], 1);
+    for (let y = ks[0]; y < end; y = addDays(y, 1)) { const h = val('sleep_h', y), t = addDays(y, -1); if (h === null) { if (++gap >= 7) owe = 0; } else { gap = 0; owe = clamp((cfg.sleep_target + extraFor(strain(t)) + owe - naps(t) - h) / 2, 0, 2); } o[addDays(y, 1)] = owe; }
+    return { o, end, owe };
+  });
+  const need = d => once('n' + d, () => {
+    const y = addDays(d, -1), D = debts(), debt = D.o[d] ?? (d > D.end && diffDays(D.end, d) < 7 ? D.owe : 0), extra = extraFor(strain(y)), nap = naps(y);
+    return { total: Math.max(cfg.sleep_target / 2, cfg.sleep_target + extra + debt - nap), base: cfg.sleep_target, extra, debt, nap };
+  });
+  /** How alike your hours are: the time this night shares with each of the four before, out of all the time the two cover. */
   const consistency = d => once('c' + d, () => {
-    const r = days[d]; if (!r) return null; const off = [];
-    for (const k of ['bed', 'wake']) {
-      const now = clock(r[k]), was = []; if (now === null) continue;
-      for (let i = 1; i <= 7; i++) { const x = days[addDays(d, -i)], c = x && clock(x[k]); if (c !== null && c !== undefined && c !== '') was.push(c); }
-      if (was.length >= 3) off.push(Math.abs(now - mean(was)));
-    }
-    return off.length ? Math.round(clamp(100 - mean(off) / 1.2, 0, 100)) : null;
+    const n = night(d), was = [1, 2, 3, 4].map(i => night(addDays(d, -i))).filter(Boolean); if (!n || was.length < 3) return null;
+    return Math.round(100 * mean(was.map(w => Math.max(0, Math.min(n.to, w.to) - Math.max(n.from, w.from)) / (Math.max(n.to, w.to) - Math.min(n.from, w.from)))));
   });
   const efficiency = d => { const h = val('sleep_h', d), a = val('awake_h', d); return h === null || a === null || h + a <= 0 ? null : Math.round(100 * h / (h + a)); };
+  /** The figures kept that morning, while the night they came from has not been corrected nor the sleep you need changed. */
+  const version = `${FORMULA}h${cfg.sleep_target}`, kept = d => { const k = scores[d]; return k && String(k.v) === version && has(k.recovery) && n0(k.hrv) === n0(val('hrv', d)) && Math.abs(n0(k.sleep_h) - n0(val('sleep_h', d))) < .02 ? k : null; };
   /** Sleep performance: mostly hours against need, then consistency, efficiency and stress while asleep. */
   const sleep = d => once('s' + d, () => {
     const h = val('sleep_h', d); if (h === null) return null;
@@ -447,57 +511,78 @@ function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
     const parts = [{ k: 'hours', w: .7, v: hours }]; if (con !== null) parts.push({ k: 'consistency', w: .1, v: con });
     if (eff !== null) parts.push({ k: 'efficiency', w: .1, v: clamp((eff - 70) / 25 * 100, 0, 100) });
     if (st !== null) parts.push({ k: 'stress', w: .1, v: clamp((60 - st) / 45 * 100, 0, 100) });
-    const W = parts.reduce((a, x) => a + x.w, 0);
-    return { h, need: nd, hours: Math.round(hours), consistency: con, efficiency: eff, stress: st, calm: st === null ? null : Math.round(parts[parts.length - 1].v), worst: parts.slice().sort((a, b) => b.w * (100 - b.v) - a.w * (100 - a.v))[0].k, pct: Math.round(parts.reduce((a, x) => a + x.w * x.v, 0) / W) };
+    const W = parts.reduce((a, x) => a + x.w, 0), pct = Math.round(parts.reduce((a, x) => a + x.w * x.v, 0) / W);
+    return { h, need: nd, hours: Math.round(hours), consistency: con, efficiency: eff, stress: st, calm: st === null ? null : Math.round(parts[parts.length - 1].v), worst: parts.slice().sort((a, b) => b.w * (100 - b.v) - a.w * (100 - a.v))[0].k, pct };
   });
-  /** Tonight: how long you need and when to be in bed to get up at your usual time. */
+  /** Tonight: how long you need, and when to be in bed for all of it, for most (85 %) or for enough (70 %), getting up as you usually do on such a day. */
   const tonight = (d, wakeAt) => {
-    const t = addDays(d, 1), nd = need(t), wakes = [], effs = [];
-    for (let i = 0; i < 14; i++) { const x = days[addDays(d, -i)]; const c = x && clock(x.wake); if (c !== null && c !== undefined && c !== '') wakes.push(c); const e = efficiency(addDays(d, -i)); if (e !== null) effs.push(e); }
-    if (wakes.length < 3 && !wakeAt) return { need: nd, bed: null, wake: null };
-    wakes.sort((a, b) => a - b); const w = wakeAt ? clock(wakeAt) : wakes[Math.floor(wakes.length / 2)], inBed = nd.total / ((effs.length ? mean(effs) : 93) / 100) * 60;
-    const hm = m => { m = ((Math.round(m / 5) * 5 - 720) % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-    return { need: nd, bed: hm(w - inBed), wake: hm(w) };
+    const t = addDays(d, 1), nd = need(t), off = weekday(t) > 4, last = [...Array(14)].map((_, i) => addDays(d, -i)), ends = xs => xs.map(night).filter(Boolean).map(n => n.to), same = ends(last.filter(x => (weekday(x) > 4) === off)), wakes = same.length >= 3 ? same : ends(last), effs = last.map(efficiency).filter(e => e !== null);
+    if (wakes.length < 3 && !wakeAt) return { need: nd, bed: null, wake: null, goals: [] };
+    const hm = m => { m = ((Math.round(m / 5) * 5 + 720) % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+    const w = wakeAt ? clock(wakeAt) + (clock(wakeAt) < 180 ? 1440 : 0) : median(wakes), eff = (effs.length ? median(effs) : 93) / 100, bed = g => w - g * nd.total / eff * 60 - cfg.latency;
+    return { need: nd, wake: hm(w), bed: hm(bed(1)), goals: [1, .85, .7].map(g => ({ g, bed: hm(bed(g)), h: g * nd.total })) };
   };
 
-  /* ---- recovery: how today's HRV, resting HR and sleep compare with your own last 30 days */
+  /* ---- recovery: how last night's HRV, heart rate and sleep compare with your own last 30 nights */
+  const WEIGHT = { hrv: .6, rhr: .25, sleep: .15 };
   const recovery = d => once('r' + d, () => {
-    const hrv = val('hrv', d), rhr = val('rhr', d); if (hrv === null && rhr === null) return null;
-    const parts = [];
-    const H = before('hrv', d, 30).filter(x => x > 0), R = before('rhr', d, 30);
-    if (hrv > 0 && H.length >= 7) { const l = H.map(Math.log); parts.push({ k: 'hrv', w: .6, z: clamp((Math.log(hrv) - mean(l)) / Math.max(sdOf(l), .06), -3, 3) }); }
-    if (rhr !== null && R.length >= 7) parts.push({ k: 'rhr', w: .25, z: clamp((mean(R) - rhr) / Math.max(sdOf(R), 1.5), -3, 3) });
-    if (hrv === null && val('sleep_h', d) === null) return { pct: null, nonight: true, nights: H.length, missing: 0 };   // resting HR alone, taken awake, says too little
-    if (!parts.length) { const nights = Math.max(hrv === null ? 0 : H.length, rhr === null ? 0 : R.length); return { pct: null, nights, missing: 7 - nights }; }
-    const s = sleep(d); if (s) parts.push({ k: 'sleep', w: .15, z: clamp((s.pct - 85) / 12, -2, 2) });
-    const weak = !parts.some(p => p.k === 'hrv'), W = parts.reduce((a, p) => a + p.w, 0), z = parts.reduce((a, p) => a + p.w * p.z, 0) / W * (weak ? .6 : 1);   // without HRV it stays closer to an ordinary day
-    const pct = Math.round(clamp(100 / (1 + Math.exp(-(.405 + 1.1 * z))), 1, 99));
-    return { pct, z, parts, weak, band: pct >= 67 ? 'high' : pct >= 34 ? 'medium' : 'low' };
+    const hrv = val('hrv', d), key = val('hr_sleep', d) !== null && usual('hr_sleep', d) ? 'hr_sleep' : 'rhr', hr = val(key, d), s = sleep(d);       // the heart rate of the night itself, once there are enough of them
+    if (hrv === null && hr === null && !s) return null;
+    if (!s && hrv === null) return { pct: null, nonight: true };                                 // a resting heart rate alone, taken awake, says too little
+    const lack = [hrv === null && 'HRV', hr === null && 'resting heart rate', !s && 'sleep'].filter(Boolean); if (lack.length) return { pct: null, lack };
+    const k = kept(d), H = usual('hrv', d), R = usual(key, d); let z;
+    if (k && has(k.z_hrv) && has(k.z_rhr) && has(k.z_sleep)) z = { hrv: +k.z_hrv, rhr: +k.z_rhr, sleep: +k.z_sleep };
+    else if (!H || !R) { const n = Math.min(back('hrv', d, 30, 60).length, back(key, d, 30, 60).length); return { pct: null, nights: n, missing: ENOUGH - n }; }
+    else z = { hrv: clamp(H.z(hrv), -3, 3), rhr: clamp(-R.z(hr), -3, 3), sleep: clamp((s.pct - 85) / 12, -2, 2) };
+    const sum = WEIGHT.hrv * z.hrv + WEIGHT.rhr * z.rhr + WEIGHT.sleep * z.sleep, exact = 100 / (1 + Math.exp(-(.405 + 1.1 * sum))), pct = k ? +k.recovery : Math.round(clamp(exact, 1, 99));
+    const per = Math.abs(sum) < .01 ? 26.4 : (exact - 60) / sum, parts = ['hrv', 'rhr', 'sleep'].map(p => ({ k: p, key: p === 'rhr' ? key : p, w: WEIGHT[p], z: z[p], pts: Math.round(WEIGHT[p] * z[p] * per) }));
+    const big = parts.reduce((a, b) => Math.abs(b.pts) > Math.abs(a.pts) ? b : a); big.pts += pct - 60 - parts.reduce((a, p) => a + p.pts, 0);           // so that they add up to the figure
+    return { pct, z: sum, parts, kept: !!k, firm: H && R ? H.firm && R.firm : true, band: pct >= 67 ? 'high' : pct >= 34 ? 'medium' : 'low' };
   });
-  /** Signs of being ill: you say so in the journal, or several night values are off at once (breathing or skin temperature among them). */
-  const sick = d => once('i' + d, () => {
-    if ([d, addDays(d, -1)].some(x => journal[x] && journal[x].sick === 1)) return { said: true, signs: [] };
-    const off = (k, by) => { const v = val(k, d), u = usual(k, d); return v !== null && u && v - u.mean >= by ? v : null; }, signs = [], hrv = val('hrv', d), u = usual('hrv', d), t = val('skin_temp', d);
-    const rhr = off('rhr', 7), resp = off('resp', 1.5); if (rhr !== null) signs.push(`resting HR ${Math.round(rhr)}`); if (hrv !== null && u && hrv < u.lo) signs.push(`HRV ${Math.round(hrv)}`);
-    if (resp !== null) signs.push(`breathing ${resp.toFixed(1)}`); if (t !== null && t >= .8) signs.push(`skin +${t.toFixed(1)} °C`);
-    return signs.length >= 2 && (resp !== null || (t !== null && t >= .8)) ? { said: false, signs } : null;
+  const race = d => (sesBy[d] || []).some(s => s.kind === 'race' && s.status !== 'skipped') || races.some(r => r.date === d);
+  /** The five vitals of a night against your usual range: which are outside, and which of those in the bad direction. */
+  const vitals = d => once('v' + d, () => {
+    const list = Object.keys(VITALS).map(k => { const v = val(k, d), u = v === null ? null : usual(k, d), z = u ? u.z(v) : 0, out = Math.abs(z) > WIDE ? Math.sign(z) : 0; return { k, v, u, out, bad: out !== 0 && out === VITALS[k] }; }).filter(x => x.v !== null);
+    const bad = list.filter(x => x.bad && x.u.firm), flag = bad.length >= 2 && bad.some(x => x.k === 'resp' || x.k === 'skin_temp') && !race(addDays(d, -1));
+    return { list, bad, flag, known: list.filter(x => x.u).length, inside: list.filter(x => x.u && !x.out).length };
   });
+  /** 0: nothing. 1: several vitals outside your range last night. 2: for the second night running. */
+  const warning = d => vitals(d).flag ? vitals(addDays(d, -1)).flag ? 2 : 1 : 0;
   /** Strain a planned day usually ends at: your load per kilometre of each kind, plus the rest of the day. */
   const planStrain = ss => toStrain(20 + ss.reduce((a, s) => a + ({ easy: n0(s.km) * 8 || 60, long: n0(s.km) * 8 || 150, key: n0(s.km) * 11 || 130, race: n0(s.km) * 9.5 || 150, gym: (n0(s.min) || 45) * .55, swim: (n0(s.min) || 30) * .9, other: (n0(s.min) || 45) * .7 })[s.kind] || 0, 0));
-  /** Strain for today: what the plan asks, held back when recovery is low; without a plan, what fits the recovery. */
+  /** What fits each recovery, as in WHOOP. */
+  const FITS = { high: { lo: 14, hi: 17 }, medium: { lo: 10, hi: 13 }, low: { lo: 0, hi: 9 } };
+  const nearRace = d => plan(d).concat(plan(addDays(d, 1))).some(s => s.kind === 'race' && s.status !== 'skipped');
+  /** One sign that asks for an easy day by itself. Never against a high recovery, which already looks at the three together. */
+  const alarm = d => once('A' + d, () => {
+    const r = recovery(d); if (r && r.band === 'high') return null; const z = (k, x) => { const v = val(k, x), u = v === null ? null : usual(k, x); return u ? u.z(v) : null; };
+    return z('rhr', d) > WIDE ? 'rhr' : z('hrv', d) < -WIDE ? 'hrv' : [0, 1, 2].every(i => { const h = z('hrv', addDays(d, -i)); return h !== null && h < -1; }) ? 'low3' : null;
+  });
+  /** A week far over your month, unless a race did it. */
+  const heavy = d => { const lr = loadRatio(d); return !!lr && lr.ratio > 1.5 && lr.week > 250 && ![0, 1, 2, 3, 4, 5, 6].some(i => race(addDays(d, -i))); };
+  /** Strain for today: what fits the recovery; a session of your plan rules over it (tight: it asks for more than a low recovery fits), and a warning over both. */
   const strainTarget = d => {
-    const r = recovery(d); if (!r || r.pct === null || sick(d)) return null;
+    const r = recovery(d); if (!r || r.pct === null || ill(d) || warning(d) === 2) return null; const own = { ...FITS[r.band], why: 'recovery' };
     const p = plan(d).filter(s => s.status !== 'skipped'), tr = p.filter(s => s.kind !== 'rest'); if (p.some(s => s.kind === 'race')) return null;
-    const about = (c, why) => ({ lo: Math.round(clamp(c - 2, 4, 18)), hi: Math.round(clamp(c + 2, 7, 20)), why }), own = about(6 + r.pct * .1, 'recovery');
-    if (p.length && !tr.length) return { lo: 4, hi: 8, why: 'rest' };
-    if (tr.length) { const x = planStrain(tr); return r.band === 'low' && x > own.hi ? { ...own, why: 'low' } : about(x, 'plan'); }
+    if (p.length && !tr.length) return { lo: 0, hi: 8, why: 'rest' };
+    if (warning(d) || (alarm(d) && !nearRace(d))) return { ...FITS.low, why: 'signs' };
+    if (tr.length) { const x = planStrain(tr); return { lo: Math.round(clamp(x - 2, 0, 18)), hi: Math.round(clamp(x + 2, 5, 20)), why: 'plan', tight: r.band === 'low' && x > own.hi + 1 }; }
     return own;
   };
-  /** Last 7 days against the last 28: over 1.3 means the load is growing faster than you are used to. */
+  /** Minutes at each level of stress, awake and asleep, as Garmin sets the levels (0-25, 26-50, 51-75, 76-100). What was not measured is left out, and with under three quarters of it measured there is no figure. */
+  const stress = d => once('x' + d, () => {
+    const one = k => { const r = days[d], p = r && r[k] ? String(r[k]).split(',').map(Number) : []; if (p.length < 5 || p.some(x => !isFinite(x))) return null; const [rest, low, medium, high, none, sport = 0] = p, seen = rest + low + medium + high; return seen < .75 * (seen + none) || seen < 30 ? null : { rest, low, medium, high, sport, seen, tense: medium + high, share: (medium + high) / seen }; };
+    const wake = one('st_wake'), asleep = one('st_sleep'); return wake || asleep ? { wake, asleep } : null;
+  });
+  /** What a day did to you: its strain against what its recovery could take, or an easy day if there were signs or you were ill.
+      What the plan asked is not too much, unless it asked for more than a low recovery takes; and a day over its target is never a light one. */
+  const dayState = d => { const r = recovery(d), s = strain(d); if (!r || r.pct === null || s === null) return null; const t = strainTarget(d), f = FITS[ill(d) || warning(d) || (alarm(d) && !nearRace(d)) ? 'low' : r.band], top = t && t.why === 'plan' && !t.tight ? Math.max(f.hi, t.hi) : f.hi;
+    return s > top + .5 ? 'over' : s < (f.lo ? f.lo - .5 : 4) && !(t && s > t.hi + .5) ? 'restoring' : 'maintaining'; };
+  /** Last 7 days against the last 28, per day with the watch on: a day without it is not a day of rest. */
   const loadRatio = d => {
-    const w = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += dayLoad(addDays(d, -i)).workouts; return s; };
-    const w7 = w(0, 7), w28 = w(0, 28) / 4; let old = false; for (let i = 21; i < 35 && !old; i++) old = dayLoad(addDays(d, -i)).known;   // needs a month of history
-    return !old || w28 < 30 ? null : { week: w7, usual: w28, ratio: w7 / w28 };
+    const w = n => { const xs = []; for (let i = 0; i < n; i++) { const x = addDays(d, -i); if (worn(x)) xs.push(dayLoad(x).workouts); } return xs; }, a = w(7), b = w(28);
+    let old = false; for (let i = 21; i < 35 && !old; i++) old = dayLoad(addDays(d, -i)).known;   // needs a month of history
+    const w7 = a.length ? mean(a) * 7 : 0, w28 = b.length ? mean(b) * 7 : 0; return !old || a.length < 4 || b.length < 14 || w28 < 30 ? null : { week: w7, usual: w28, ratio: w7 / w28 };
   };
 
   /* ---- plan, day type and food target (same rules as food.py) */
@@ -538,42 +623,34 @@ function makeMetrics({ days, body, acts, food, sessions, cfg, journal = {} }) {
     return k >= .15 ? { km: k * n0(s.km), of: n0(s.km) } : null;
   };
 
-  /* ---- one good thing and the most pressing one to fix (the rules of report.py) */
+  /* ---- one good thing and the most pressing one to fix. Only what is clearly out of your usual, or a fact: never an ordinary up and down */
   const advice = d => {
-    const hrv = val('hrv', d), rhr = val('rhr', d), sl = val('sleep_h', d), a7 = avg7('hrv', d), r7 = before('rhr', addDays(d, 1), 7);
-    const rmin = r7.length > 2 ? Math.min(...r7) : null, runs = (actsBy[d] || []).filter(a => FAMILY(a.type) === 'run');
-    const hard = plan(d).concat(plan(addDays(d, 1))).find(s => s.kind === 'key' && !s.status && !doneBy(s)) || null;
-    const race = plan(d).concat(plan(addDays(d, 1))).find(s => s.kind === 'race' && s.status !== 'skipped');
-    const swap = race ? 'Normal so close to a race: nothing to change.' : hard ? `Swap ${hard.date === d ? 'today' : 'tomorrow'}'s hard session for an easy run.` : 'Keep the next session easy.';
-    let fix = null, good = null; const ill = sick(d), rb = recovery(d), high = rb && rb.band === 'high', uh = usual('hrv', d);     // a high recovery is never answered with "slow down"
-    const last3 = []; for (let i = 0; i < 6 && last3.length < 3; i++) { const v = val('hrv', addDays(d, -i)); if (v !== null) last3.push([addDays(d, -i), v]); }
-    if (ill) fix = ill.said ? 'You noted that you feel ill. No training today. Start again easy, a day or two after it goes.' : `Several signs together: ${ill.signs.join(', ')}. Rest today, and with a fever do not train until it has gone.`;
-    else if (high) fix = null;
-    else if (rhr !== null && rmin !== null && rhr - rmin >= 5) fix = `Resting HR ${Math.round(rhr)}, up ${Math.round(rhr - rmin)} on your week low. ${swap}`;
-    else if (hrv !== null && last3.length === 3 && diffDays(last3[2][0], d) <= 3 && (!uh || hrv < uh.mean) && last3.every(([x, v]) => { const m = avg7('hrv', x); return m !== null && v < m; })) fix = `HRV under its 7-day average three days running. ${swap}`;
-    else if (sl !== null && sl < 6.5) fix = `Slept ${fmtH(sl)}. ${race ? 'One short night before a race costs little.' : `Get to bed earlier tonight${hard ? '; the hard session can wait' : ''}.`}`;
-    else if (hrv !== null && a7 !== null && hrv < a7 - 8) fix = `HRV ${Math.round(hrv)} against a 7-day average of ${Math.round(a7)}. Keep it easy unless it recovers.`;
-    if (!fix && runs[0] && has(runs[0].hr) && +runs[0].hr > cfg.hr_easy + 2 && plan(d).some(s => s.kind === 'easy')) fix = `Easy run at HR ${Math.round(runs[0].hr)}, over your ${cfg.hr_easy} ceiling. Slow down next time.`;
-    const lr = loadRatio(d); if (!fix && lr && lr.ratio > 1.5 && lr.week > 250) fix = 'This week is much heavier than your last month. Hold it here before adding more.';
+    const v = { hrv: val('hrv', d), rhr: val('rhr', d), sleep_h: val('sleep_h', d) }, uh = usual('hrv', d), ur = usual('rhr', d), zh = v.hrv !== null && uh ? uh.z(v.hrv) : 0, zr = v.rhr !== null && ur ? ur.z(v.rhr) : 0, runs = (actsBy[d] || []).filter(a => FAMILY(a.type) === 'run');
+    const hard = plan(d).concat(plan(addDays(d, 1))).find(s => s.kind === 'key' && !s.status && !doneBy(s)) || null, near = nearRace(d), sign = alarm(d);
+    const swap = near ? 'Normal so close to a race: nothing to change.' : hard ? `Swap ${hard.date === d ? 'today' : 'tomorrow'}'s hard session for an easy run.` : 'Keep the next session easy.';
+    let fix = null, good = null; const said = ill(d), warn = warning(d), rb = recovery(d), high = rb && rb.band === 'high', sl = sleep(d);
+    const names = vitals(d).bad.map(x => ({ hrv: 'HRV', rhr: 'resting heart rate', resp: 'breathing rate', spo2: 'blood oxygen', skin_temp: 'skin temperature' })[x.k]), list = names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+    if (said) fix = 'You noted that you feel ill. No training today. Start again easy, a day or two after it goes.';
+    else if (warn === 2) fix = `Outside your usual range for the second night: ${list}. Rest today, and look at how you feel.`;
+    else if (warn === 1) fix = `Outside your usual range last night: ${list}. It may be nothing. Take today easy and see tomorrow.`;
+    else if (high) fix = null;                                                          // a high recovery is never answered with "slow down"
+    else if (sign === 'rhr') fix = `Resting HR ${Math.round(v.rhr)}, over your usual ${Math.round(ur.mid)}. ${swap}`;
+    else if (sign === 'hrv') fix = `HRV ${Math.round(v.hrv)}, well under your usual ${Math.round(uh.mid)}. ${swap}`;
+    else if (sign === 'low3') fix = `HRV low for three nights running. ${swap}`;
+    else if (sl && sl.h < Math.min(sl.need.total * .75, sl.need.base - 1)) fix = `Slept ${fmtH(sl.h)} of the ${fmtH(sl.need.total)} you needed. ${near ? 'One short night before a race costs little.' : `Get to bed earlier tonight${hard ? '; the hard session can wait' : ''}.`}`;
+    if (!fix && runs[0] && has(runs[0].hr) && +runs[0].hr > cfg.hr_easy + 5 && plan(d).some(s => s.kind === 'easy')) fix = `Easy run at HR ${Math.round(runs[0].hr)}, over your ${cfg.hr_easy} ceiling. Slow down next time.`;
+    if (!fix && !high && heavy(d)) fix = 'This week is much heavier than your last month. Hold it here before adding more.';
     if (runs[0] && has(runs[0].hr) && +runs[0].hr <= cfg.hr_easy && n0(runs[0].km) >= 5 && plan(d).some(s => s.kind === 'easy')) good = `Easy run held at HR ${Math.round(runs[0].hr)}, under the ${cfg.hr_easy} ceiling.`;
-    else if (rhr !== null && rmin !== null && r7.length > 4 && rhr <= rmin) good = `Resting HR ${Math.round(rhr)}, your lowest of the week.`;
-    else if (hrv !== null && a7 !== null && hrv > a7 + 2) good = `HRV ${Math.round(hrv)} against a 7-day average of ${Math.round(a7)}.`;
-    return { fix, good, ill: !!ill, swap: fix && hard && !race && /hard session/.test(fix) ? hard : null };
+    else if (zh > 1.5) good = `HRV ${Math.round(v.hrv)}, well over your usual ${Math.round(uh.mid)}.`;
+    else if (zr < -1.5) good = `Resting HR ${Math.round(v.rhr)}, under your usual ${Math.round(ur.mid)}.`;
+    return { fix, good, ill: said || warn === 2, warn, swap: fix && hard && !near && /hard session/.test(fix) ? hard : null };
   };
-  /** Journal: your average recovery the morning after, with and without each habit (5 days of each at least). */
-  const impact = (journal, items, d, n = 90) => items.map(it => {
-    const yes = [], no = [];
-    for (let i = 1; i <= n; i++) { const x = addDays(d, -i), a = journal[x] && journal[x][it.id]; if (a !== 0 && a !== 1) continue; const r = recovery(addDays(x, 1)); if (r && r.pct !== null) (a ? yes : no).push(r.pct); }
-    const ok = yes.length >= 5 && no.length >= 5;
-    const diff = ok ? mean(yes) - mean(no) : null, clear = ok && Math.abs(diff) > 2 * Math.sqrt(sdOf(yes) ** 2 / yes.length + sdOf(no) ** 2 / no.length);      // more than chance
-    return { id: it.id, name: it.name, yes: yes.length, no: no.length, diff: ok ? Math.round(diff) : null, clear };
-  });
   /** Minutes in each heart-rate zone between two dates. */
   const zones = (a, b) => { const z = [0, 0, 0, 0, 0]; for (const x of acts) if (x.date >= a && x.date <= b) for (let i = 0; i < 5; i++) z[i] += n0(x['z' + (i + 1)]); return z; };
   /** The last day with something from the watch, for "no data yet today". */
   const lastDay = key => { let m = ''; for (const d in days) if (d > m && has(days[d][key])) m = d; return m; };
-  return { val, before, usual, avg7, load, dayLoad, strain, toStrain, need, consistency, efficiency, sleep, tonight, guess, recovery, sick, impact, zones, strainTarget, loadRatio, plan, dayType, target, eaten,
-    runKm, planKm, sesKm, doneBy, partBy, isRun, advice, lastDay, actsOn: d => actsBy[d] || [], foodOn: d => foodBy[d] || [] };
+  return { version, val, before, usual, centreOf: range, load, dayLoad, strain, toStrain, worn, need, night, consistency, efficiency, sleep, tonight, guess, recovery, vitals, warning, ill, race, zones, strainTarget, dayState, loadRatio, plan, dayType, target, eaten,
+    runKm, planKm, sesKm, doneBy, partBy, isRun, isRunning: a => FAMILY(a.type) === 'run', stress, advice, lastDay, acts, races, journal, cfg, actsOn: d => actsBy[d] || [], foodOn: d => foodBy[d] || [] };
 }
 
 /* ---- how things are written */
@@ -588,6 +665,159 @@ function parseTime(t, km) {
   if (p.length > 3 || p.some(x => x < 0)) return null;
   const k = n0(km), ms = p[0] + (p[1] || 0) / 60, hm = p[0] * 60 + (p[1] || 0);                    // faster than 2:00 /km can only be h:mm
   return (p.length === 3 ? hm + p[2] / 60 : p.length === 2 && ((k >= 15 && p[0] < 10) || ms < k * 2) ? hm : ms) || null;
+}
+
+/* ------------------------------------------------------------------ patterns
+   What goes with what in your own numbers, always with its margin. They are links, not causes: one person, no
+   control. Pure functions over makeMetrics(). */
+/** Student's t for a margin of 95 %. */
+const t95 = df => { const z = 1.96, v = Math.max(2, df); return z + (z ** 3 + z) / (4 * v) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * v * v); };
+/** The same numbers every time for the same seed, so that a result does not change from one look to the next. */
+const dice = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/** Least squares: y against the columns of X. */
+function ols(X, y) {
+  const p = X[0].length, A = [...Array(p)].map((_, i) => [...Array(2 * p)].map((_, j) => j < p ? X.reduce((s, r) => s + r[i] * r[j], 0) : +(j - p === i)));
+  for (let i = 0; i < p; i++) {
+    let k = i; for (let r = i + 1; r < p; r++) if (Math.abs(A[r][i]) > Math.abs(A[k][i])) k = r; [A[i], A[k]] = [A[k], A[i]]; const q = A[i][i]; if (Math.abs(q) < 1e-9) return null;
+    A[i] = A[i].map(x => x / q); for (let r = 0; r < p; r++) if (r !== i) { const f = A[r][i]; if (f) A[r] = A[r].map((x, j) => x - f * A[i][j]); }
+  }
+  const inv = A.map(r => r.slice(p)), xy = [...Array(p)].map((_, i) => X.reduce((s, r, k) => s + r[i] * y[k], 0)), b = inv.map(r => r.reduce((s, x, j) => s + x * xy[j], 0));
+  return { b, inv, res: y.map((v, k) => v - X[k].reduce((s, x, j) => s + x * b[j], 0)), df: y.length - p };
+}
+/** How much a day looks like the day before (0 to .6). Days that resemble each other count for less than they seem. */
+const alike = (ds, v) => { const at = {}; ds.forEach((d, i) => { at[d] = v[i]; }); const m = mean(v); let a = 0, b = 0, n = 0; ds.forEach((d, i) => { b += (v[i] - m) ** 2 / v.length; const w = at[addDays(d, -1)]; if (w !== undefined) { a += (v[i] - m) * (w - m); n++; } }); return n < 5 || !b ? 0 : clamp(a / n / b, 0, .6); };
+/** Effect of x on y with its margin, taking away what the columns z explain. rows: {d, x, y, z: []} */
+function effect(rows) {
+  if (rows.length < 8) return null; const ds = rows.map(r => r.d), f = ols(rows.map(r => [1, r.x, ...(r.z || [])]), rows.map(r => r.y)); if (!f || f.df < 4) return null;
+  const s2 = f.res.reduce((s, x) => s + x * x, 0) / f.df, r = alike(ds, f.res) * alike(ds, rows.map(q => q.x)), se = Math.sqrt(s2 * f.inv[1][1] * (1 + r) / (1 - r)), m = t95(f.df) * se;
+  return { b: f.b[1], lo: f.b[1] - m, hi: f.b[1] + m, a: f.b[0], n: rows.length, clear: Math.abs(f.b[1]) > m };
+}
+/** Mean of some differences with its margin. */
+const around = v => { if (v.length < 4) return null; const m = mean(v), e = t95(v.length - 1) * sdOf(v) / Math.sqrt(v.length); return { b: m, lo: m - e, hi: m + e, n: v.length, clear: Math.abs(m) > e }; };
+
+const EXP_WEEKS = 12;
+/** Twelve weeks in six pairs: in each pair, one week of each kind, in the order the dice say. 1: the week in which something changes. */
+const drawWeeks = rnd => [...Array(EXP_WEEKS / 2)].flatMap(() => rnd() < .5 ? [1, 0] : [0, 1]);
+/** What the experiment asks for on day d, or null outside it. The first day of each week is not counted: the week before still shows. */
+const expDay = (e, d) => { const n = e && e.start ? diffDays(e.start, d) : -1; return n < 0 || n >= EXP_WEEKS * 7 ? null : { week: Math.floor(n / 7) + 1, on: !!e.weeks[Math.floor(n / 7)], first: n % 7 === 0, left: EXP_WEEKS * 7 - n }; };
+const OUTCOMES = { hrv: { key: 'hrv', name: 'HRV' }, sleep: { key: 'sleep_h', name: 'Sleep' }, rhr: { key: 'rhr', name: 'Resting heart rate' } };
+
+function makePatterns(m, { habits = [], experiment = null } = {}) {
+  const memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+  const span = (d, n) => [...Array(n)].map((_, i) => addDays(d, i - n + 1)), pick = (key, ds) => ds.map(x => m.val(key, x)).filter(v => v !== null);
+  const pct = d => { const r = m.recovery(d); return r && r.pct !== null ? r.pct : null; };
+
+  /* ---- HRV: your last two weeks against the two months before them */
+  const raw = d => once('t' + d, () => {
+    const now = pick('hrv', span(d, 14)).map(Math.log), was = pick('hrv', span(addDays(d, -14), 60)).map(Math.log); if (now.length < 8 || was.length < 28) return null;
+    const a = mean(now), b = mean(was), s = sdOf(was); return { now: Math.exp(a), was: Math.exp(b), lo: Math.exp(b - .75 * s), hi: Math.exp(b + .75 * s), state: a > b + .75 * s + 1e-9 ? 'up' : a < b - .75 * s - 1e-9 ? 'down' : 'same', nights: now.length };
+  });
+  /** It only changes when it holds for three days: a couple of odd nights are not a trend. */
+  const trend = d => once('T' + d, () => {
+    const t = raw(d); if (!t) return null; let state = 'same', since = '', run = 0, was = '', from = '';
+    for (const x of span(d, 60)) { const r = raw(x); if (!r) { was = ''; continue; } if (r.state === was) run++; else { was = r.state; run = 1; from = x; } if (run >= 3 && state !== was) { state = was; since = from; } }
+    if (state === 'up' ? t.now <= t.was : state === 'down' && t.now >= t.was) state = 'same';                  // it has just turned: better nothing than the opposite of what the numbers say
+    const a = pick('rhr', span(d, 14)), b = pick('rhr', span(addDays(d, -14), 60));
+    return { ...t, state, since, change: Math.round((t.now / t.was - 1) * 100), rhr: a.length >= 8 && b.length >= 28 ? { now: mean(a), was: mean(b) } : null };
+  });
+
+  /* ---- mornings: hours of sleep, time to bed, weekends */
+  const HALF = 180, mornings = d => once('m' + d, () => span(d, HALF).map(x => ({ d: x, y: pct(x), h: m.val('sleep_h', x), n: m.night(x) })).filter(r => r.y !== null));
+  /** The recovery of a morning by its HRV and heart rate alone: with the hours of sleep in it, more sleep would always seem to help. */
+  const body = d => clamp(60 + m.recovery(d).parts.reduce((s, p) => s + (p.k === 'sleep' ? 0 : p.pts), 0), 1, 99);
+  const bySleep = d => once('S' + d, () => {
+    const rs = mornings(d).filter(r => r.h !== null), e = rs.length >= 40 ? effect(rs.map(r => ({ d: r.d, x: r.h, y: body(r.d) }))) : null; if (!e) return null;
+    return { ...e, bins: [[0, 6, 'Under 6 h'], [6, 7, '6 to 7 h'], [7, 8, '7 to 8 h'], [8, 25, 'Over 8 h']].map(([a, b, l]) => { const v = rs.filter(r => r.h >= a && r.h < b).map(r => body(r.d)); return { l, n: v.length, v: v.length >= 4 ? mean(v) : null }; }) };
+  });
+  const byBed = d => once('B' + d, () => { const rs = mornings(d).filter(r => r.n); return rs.length < 60 ? null : effect(rs.map(r => ({ d: r.d, x: r.n.from / 60, y: r.y, z: [+(weekday(r.d) > 4)] }))); });
+  /** Saturday and Sunday mornings against the other five, week by week. */
+  const weekend = d => once('W' + d, () => {
+    const by = {}; for (const r of mornings(d)) { const w = by[monday(r.d)] = by[monday(r.d)] || { on: [], off: [], hon: [], hoff: [] }, off = weekday(r.d) > 4; w[off ? 'off' : 'on'].push(r.y); if (r.h !== null) w[off ? 'hoff' : 'hon'].push(r.h); }
+    const ws = Object.values(by).filter(w => w.off.length && w.on.length >= 2); if (ws.length < 8) return null;
+    const e = around(ws.map(w => mean(w.off) - mean(w.on))), hs = ws.filter(w => w.hoff.length && w.hon.length); return { ...e, on: mean(ws.map(w => mean(w.on))), off: mean(ws.map(w => mean(w.off))), sleep: hs.length >= 8 ? around(hs.map(w => mean(w.hoff) - mean(w.hon))) : null };
+  });
+
+  /* ---- heart rate at an easy pace: easy, flat runs of over 20 minutes, against what your own pace asks for */
+  const easy = a => m.isRunning(a) && n0(a.min) >= 20 && n0(a.pace) > 0 && n0(a.hr) > 0 && n0(a.te_an) < 1 && !(n0(a.km) && n0(a.elev) / a.km > 12);
+  const atPace = d => once('P' + d, () => {
+    const all = m.acts.filter(a => a.date <= d && a.date > addDays(d, -120) && easy(a)), now = all.filter(a => a.date > addDays(d, -14)), was = all.filter(a => a.date <= addDays(d, -14) && a.date > addDays(d, -74)); if (now.length < 2 || was.length < 5) return null;
+    const v = a => 60 / a.pace, f = all.length >= 12 ? ols(all.map(a => [1, +(a.date > addDays(d, -14)), v(a)]), all.map(a => +a.hr)) : null, slope = clamp(f ? f.b[2] : 8.5, 4, 14), mid = median(all.map(v)), at = a => +a.hr - slope * (v(a) - mid);       // every run brought to the same pace
+    const x = now.map(at), y = was.map(at), s = Math.sqrt((sdOf(y) ** 2 * (y.length - 1) + (x.length > 1 ? sdOf(x) ** 2 * (x.length - 1) : 0)) / (x.length + y.length - 2)), gap = mean(now.map(v)) - mean(was.map(v)), e = t95(x.length + y.length - 2) * Math.sqrt(s * s * (1 / x.length + 1 / y.length + (f ? gap * gap * f.inv[2][2] : 0)) + (f ? 0 : (2.5 * gap) ** 2)), b = mean(x) - mean(y);
+    return { b, lo: b - e, hi: b + e, clear: Math.abs(b) > e && Math.abs(b) >= 3, now: mean(x), was: mean(y), pace: 60 / mid, n: x.length, before: y.length, runs: was.concat(now).sort((p, q) => p.date.localeCompare(q.date)).map(a => ({ d: a.date, v: at(a), hr: +a.hr, pace: +a.pace })) };
+  });
+
+  /* ---- a month, against the same days of the month before when it is not over */
+  const monthOf = (ym, to, now) => {
+    const from = ym + '-01', ds = []; for (let d = from; d.slice(0, 7) === ym && d <= to; d = addDays(d, 1)) ds.push(d); const avg = (f, on = ds) => { const v = on.map(f).filter(x => x !== null && x !== undefined); return v.length && v.length >= Math.min(5, on.length) ? mean(v) : null; };
+    const recs = ds.map(pct).filter(v => v !== null), as = m.acts.filter(a => a.date >= from && a.date <= (ds[ds.length - 1] || '')), runs = as.filter(m.isRunning), long = runs.reduce((b, a) => n0(a.km) > n0(b && b.km) ? a : b, null);
+    return { ym, days: ds.length, recovery: avg(pct), high: recs.filter(v => v >= 67).length, medium: recs.filter(v => v >= 34 && v < 67).length, low: recs.filter(v => v < 34).length, nights: recs.length, hrv: avg(d => m.val('hrv', d)), rhr: avg(d => m.val('rhr', d)), sleep: avg(d => m.val('sleep_h', d)), perf: avg(d => { const s = m.sleep(d); return s && s.pct; }), consistency: avg(m.consistency),
+      strain: avg(m.strain, ds.filter(d => d !== now)), km: runs.reduce((s, a) => s + n0(a.km), 0), runs: runs.length, acts: as.length, min: as.reduce((s, a) => s + (n0(a.min) || m.guess(a)), 0), long, ds };
+  };
+  const month = (ym, d) => once('M' + ym + d, () => { const now = monthOf(ym, d, d), p = addDays(ym + '-01', -1).slice(0, 7), over = d.slice(0, 7) > ym, was = monthOf(p, over ? p + '-31' : `${p}-${d.slice(8)}`); return { now, was: was.nights >= 5 || was.acts ? was : null, over }; });
+
+  /* ---- races: how far it fell and how long it took to come back */
+  const race = r => once('R' + r.id + r.date, () => {
+    const b = pick('hrv', span(addDays(r.date, -8), 60)); if (b.length < 14) return null; const c = centre(b.map(Math.log), false, FLOOR.hrv), z = d => { const v = m.val('hrv', d); return v === null ? null : (Math.log(v) - c.c) / c.s; };
+    const list = [...Array(18)].map((_, i) => { const d = addDays(r.date, i - 7); return { k: i - 7, d, hrv: m.val('hrv', d), z: z(d), rec: pct(d) }; }), after = list.filter(x => x.k > 0 && x.z !== null); if (after.length < 5) return null;
+    const low = after.slice(0, 5).reduce((a, x) => x.z < a.z ? x : a), i = after.findIndex((x, j) => x.k >= low.k && x.z > -.75 && (!after[j + 1] || after[j + 1].z > -1)); return { list, usual: Math.exp(c.c), low, fell: low.z < -1, back: i < 0 ? null : after[i].k };
+  });
+
+  /* ---- habits: the morning after a yes against the morning after a no. The test looks at HRV, which no formula of this app touches;
+     what is shown is recovery points, always with the margin. Strain and weekends are taken away; days ill, of travel or of a race do not count */
+  const answered = (h, d) => { const out = []; for (const x of span(addDays(d, -1), HALF)) {
+    const j = m.journal[x] || {}, a = j[h], n = addDays(x, 1); if ((a !== 0 && a !== 1) || m.ill(x) || m.ill(n) || m.race(x) || (h !== 'travel' && j.travel === 1)) continue;
+    const u = m.usual('hrv', n), v = m.val('hrv', n), y = pct(n); if (!u || v === null) continue; const s = m.strain(x); out.push({ d: x, x: a, hz: Math.log(v) - u.c, y, s, z: [s === null ? 0 : s, +(weekday(n) > 4)], w: monday(x) });
+  } const known = out.filter(r => r.s !== null).map(r => r.s), k = known.length ? mean(known) : 0; out.forEach(r => { r.z[0] = r.s === null ? 0 : r.s - k; }); return out; };
+  const fit = (rs, key) => { const flat = i => rs.every(r => r.z[i] === rs[0].z[i]); return effect(rs.map(r => ({ d: r.d, x: r.x, y: r[key], z: r.z.filter((_, i) => !flat(i)) }))); };
+  /** Each week with both answers says something by itself: its mornings after a yes against those after a no. How often would weeks with
+      nothing in them lean this much to one side? (days of the same week resemble each other, so it is the weeks that count, not the days) */
+  const chance = rs => {
+    const f = ols(rs.map(r => [1, ...r.z]), rs.map(r => r.hz)), y = f ? f.res : rs.map(r => r.hz), by = {}; rs.forEach((r, i) => (by[r.w] = by[r.w] || [[], []])[r.x].push(y[i]));
+    const c = Object.values(by).filter(g => g[0].length && g[1].length).map(g => (mean(g[1]) - mean(g[0])) * g[0].length * g[1].length / (g[0].length + g[1].length)), real = Math.abs(c.reduce((a, b) => a + b, 0)) - 1e-12, k = c.length, rnd = dice(7), N = k <= 11 ? 1 << k : 4000; let hit = k <= 11 ? 0 : 1;
+    for (let t = 0; t < N; t++) { let s = 0; for (let i = 0; i < k; i++) s += (k <= 11 ? t >> i & 1 : rnd() < .5) ? c[i] : -c[i]; if (Math.abs(s) >= real) hit++; }
+    return hit / (k <= 11 ? N : N + 1);
+  };
+  const look = (d, now = d) => { const e0 = experiment, busy = e0 && e0.start && now <= addDays(e0.start, EXP_WEEKS * 7 - 1) ? e0 : null; return once('h' + d + !!busy, () => {
+    const days = span(addDays(d, -1), HALF);
+    const out = habits.filter(h => h.id !== 'sick').map(h => {
+      const rs = answered(h.id, d), yes = rs.filter(r => r.x).length, no = rs.length - yes, said = days.filter(x => { const a = (m.journal[x] || {})[h.id]; return a === 0 || a === 1; }).length, o = { ...h, yes, no, said, level: 'learning', pts: null };
+      if (busy && busy.habit === h.id) return { ...o, level: 'trial', until: addDays(busy.start, EXP_WEEKS * 7 - 1) }; if (yes < 5 || no < 5) return o;
+      const e = fit(rs.filter(r => r.y !== null), 'y'); if (!e) return o; Object.assign(o, { level: 'early', pts: e.b, lo: e.lo, hi: e.hi }); const by = {}; rs.forEach(r => (by[r.w] = by[r.w] || new Set()).add(r.x)); o.weeks = Object.values(by).filter(s => s.size === 2).length; if (yes < 15 || no < 15) return o; if (o.weeks < 4 || Object.keys(by).length < 8) { o.mixed = true; return o; }
+      o.p = chance(rs); const g = fit(rs, 'hz'); o.level = 'none'; if (!g || !g.clear || !e.clear || Math.sign(g.b) !== Math.sign(e.b) || o.p > .02) return o;
+      o.level = 'possible'; o.steady = Object.keys(by).every(w => { const f = fit(rs.filter(r => r.w !== w), 'hz'); return f && f.b * g.b > 0 && Math.abs(f.b) > Math.abs(g.b) / 2; }); return o;
+    });
+    const tested = out.filter(o => o.p !== undefined).sort((a, b) => a.p - b.p); for (let i = 0; i < tested.length; i++) { if (tested[i].p * (tested.length - i) > .05) break; if (tested[i].level === 'possible' && tested[i].steady) tested[i].level = 'clear'; }      // the more habits looked at, the more it asks of each
+    return out;
+  }); };
+  /** Clear is only said when it was so three weeks running: looking every week, chance would sooner or later show something. */
+  const insights = d => once('H' + d, () => {
+    const rank = { clear: 0, possible: 1, none: 2, early: 3, learning: 4, trial: 5 }; return look(d).map(h => h.level === 'clear' && ![7, 14].every(n => (look(addDays(d, -n), d).find(x => x.id === h.id) || {}).level === 'clear') ? { ...h, level: 'possible' } : h).sort((a, b) => rank[a.level] - rank[b.level] || Math.abs(b.pts || 0) - Math.abs(a.pts || 0) || (b.yes + b.no) - (a.yes + a.no));
+  });
+
+  /* ---- an experiment: only told at the end, or you would act on half a result */
+  const trial = d => {
+    const e = experiment; if (!e || !e.start) return null; const o = OUTCOMES[e.outcome] || OUTCOMES.hrv, end = addDays(e.start, EXP_WEEKS * 7 - 1), over = d > end, now = expDay(e, d), kinds = [[0, 0], [0, 0]]; let must = 0, did = 0;
+    const blocks = e.weeks.map((on, w) => { const v = []; for (let i = 0; i < 7; i++) {
+      const x = addDays(e.start, w * 7 + i), n = addDays(x, 1), a = (m.journal[x] || {})[e.habit], y = m.val(o.key, n); if (x < d && (a === 0 || a === 1)) kinds[+!!on][a]++; if (x < d && (on || e.kind !== 'avoid')) { must++; if (a === (e.kind === 'avoid' ? 0 : +!!on)) did++; }      // the weeks "as usual" ask for nothing
+      if (i && y !== null && !m.ill(x) && !m.ill(n) && !m.race(x)) v.push(o.key === 'hrv' ? Math.log(y) : y); } return { on: !!on, v: v.length >= 3 ? mean(v) : null, n: v.length }; });
+    const n = kinds.map(k => k[0] + k[1]), alike = n.every(x => x >= 10) && Math.abs(kinds[1][1] / n[1] - kinds[0][1] / n[0]) < .15;      // the same answers in both kinds of week: there is nothing to compare
+    const out = { e, o, end, over, now, must, did, kinds, alike, blocks, result: null }; if (!over) return out;
+    const dif = []; for (let i = 0; i < EXP_WEEKS; i += 2) { const a = blocks[i], b = blocks[i + 1]; if (a.v !== null && b.v !== null) dif.push(a.on ? a.v - b.v : b.v - a.v); } if (dif.length < 5) return { ...out, result: { pairs: dif.length } };
+    const r = around(dif), real = Math.abs(r.b); let hit = 0; const all = 1 << dif.length; for (let k = 0; k < all; k++) if (Math.abs(mean(dif.map((x, i) => k >> i & 1 ? -x : x))) >= real - 1e-12) hit++;      // every way the dice could have fallen
+    const f = o.key === 'hrv' ? x => (Math.exp(x) - 1) * 100 : x => x; return { ...out, result: { pairs: dif.length, b: f(r.b), lo: f(r.lo), hi: f(r.hi), p: hit / all, clear: r.clear && hit / all <= .0625 } };
+  };
+
+  /** What deserves a word this week, the most useful first. The page decides whether to say it (one a week at most). */
+  const news = d => {
+    const out = [], t = trend(d), p = atPace(d), x = trial(d), first = d.slice(0, 7), last = addDays(first + '-01', -1).slice(0, 7);
+    if (x && x.over && diffDays(x.end, d) <= 14) out.push({ id: 'exp' + x.e.start, p: 'experiment', t: 'Your experiment is over. See what it says.' });
+    if (t && t.state !== 'same' && diffDays(t.since, d) <= 14) out.push({ id: `hrv${t.state}${t.since}`, p: 'patterns', t: t.state === 'down' ? `Your HRV of the last two weeks is ${Math.abs(t.change)} % under the two months before.` : `Your HRV of the last two weeks is ${t.change} % over the two months before.` });
+    if (p && p.clear) out.push({ id: `pace${p.b > 0 ? 'up' : 'down'}${first}`, p: 'patterns', t: `At the same easy pace, your heart rate is ${Math.abs(Math.round(p.b))} beats ${p.b > 0 ? 'higher' : 'lower'} than in the two months before.` });
+    for (const h of insights(d)) if (h.level === 'clear') out.push({ id: 'habit' + h.id, p: 'habits', t: `${h.name}: on the mornings after, your recovery is between ${Math.round(Math.min(Math.abs(h.lo), Math.abs(h.hi)))} and ${Math.round(Math.max(Math.abs(h.lo), Math.abs(h.hi)))} points ${h.pts < 0 ? 'lower' : 'higher'}, over ${h.yes} days.` });
+    if (+d.slice(8) <= 7 && month(last, d).now.nights >= 15) out.push({ id: 'month' + last, p: 'month', v: last, t: 'Your last month is ready to look back at.' });
+    return out;
+  };
+  return { raw, trend, bySleep, byBed, weekend, atPace, month, race, insights, trial, news };
 }
 
 /* ------------------------------------------------------------------ plan for a race
@@ -677,11 +907,11 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.24-1';   // raise it together with the cache name in sw.js
-const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings'];
+const APP_VERSION = '2026.12.24-2';   // raise it together with the cache name in sw.js
+const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings', 'scores'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
-const LS = Object.fromEntries(['db', 'dirty', 'cfg', 'ui'].map(k => [k, (DEMO ? 'trdemo.' : 'tr.') + k]));
+const LS = Object.fromEntries(['db', 'dirty', 'cfg', 'ui', 'part'].map(k => [k, (DEMO ? 'trdemo.' : 'tr.') + k]));
 const loadLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const FULL = 'No space left on this phone: connect the sheet or save a file';
 let full = false, gone = false;        // this phone was just erased: a sync still running must not write it back
@@ -693,10 +923,12 @@ let CONN = loadLS('tr.cfg', { url: '', key: '', lastSync: '', lastError: '' });
 let UI = Object.assign({ tab: 'home', range: 'M' }, loadLS(LS.ui, {}));
 
 const DEFAULTS = {
-  hr_max: 193, hr_easy: 150, rhr_default: 45, sleep_target: 7.5, protein: 165, kcal_rest: 2200, kcal_easy: 2500, kcal_hard: 3200,
+  hr_max: 193, hr_easy: 150, rhr_default: 45, sleep_target: 7.5, latency: 15, protein: 165, kcal_rest: 2200, kcal_easy: 2500, kcal_hard: 3200,
   dashboard: ['hrv', 'rhr', 'resp', 'kcal_total', 'steps', 'weight', 'vo2'],
-  habits: [{ id: 'alcohol', name: 'Alcohol' }, { id: 'late_meal', name: 'Late or heavy dinner' }, { id: 'late_caffeine', name: 'Caffeine after 14:00' },
+  habits: [{ id: 'alcohol', name: 'Alcohol' }, { id: 'late_meal', name: 'Late or heavy dinner' }, { id: 'night_out', name: 'Night out' }, { id: 'late_caffeine', name: 'Caffeine after 14:00' },
     { id: 'mobility', name: 'Mobility or band work' }, { id: 'screens', name: 'Screen in bed' }, { id: 'travel', name: 'Travel or jet lag' }, { id: 'sick', name: 'Feeling ill' }],
+  checkin: ['alcohol', 'late_meal', 'night_out'],        // asked every morning, about the day before
+  experiment: null,
 };
 function setting(k) {
   const r = DB.settings[k];
@@ -704,35 +936,66 @@ function setting(k) {
   return DEFAULTS[k];
 }
 const setSetting = (k, v) => put('settings', { id: k, value: JSON.stringify(v) });
+/** The habits you follow, with the ones asked in the morning always among them. */
+const habitList = () => { const l = setting('habits'); return l.concat(DEFAULTS.habits.filter(h => setting('checkin').includes(h.id) && !l.some(x => x.id === h.id))); };
 
 const stamp = () => new Date().toISOString();
 const localDay = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-const today = () => localDay(Date.now());
+/** The day the app is in. After midnight it is still the day before, until you have slept or it is four in the morning. */
+const today = () => { const now = Date.now(), d = localDay(now); return new Date(now).getHours() >= 4 || (DB.days[d] && has(DB.days[d].sleep_h)) ? d : addDays(d, -1); };
 const newId = () => `app:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const live = t => Object.values(DB[t]).filter(r => r && r.deleted !== '1');
 /** What is typed in a number field -> plain text; not a number -> ''. A comma is the decimal sign (72,6 kg; 16,093 km);
     only where thousands are normal (calories: 1,350) it may separate them. */
 const numText = (v, thousands) => { let s = String(v ?? '').trim().replace(/\s/g, ''); s = /,.*\./.test(s) || (thousands && /^[1-9]\d{0,2}(,\d{3})+$/.test(s)) ? s.replace(/,/g, '') : s.replace(',', '.'); return /^-?\d*\.?\d+$|^-?\d+\.$/.test(s) ? String(parseFloat(s)) : ''; };
 
-let M = null, dataSeen = 0;            // metrics are rebuilt after any change of the data
-const metrics = () => M || (M = makeMetrics({
+let M = null, PT = null, dataSeen = 0;            // metrics and patterns are rebuilt after any change of the data
+const metrics = () => M || (PT = null, M = makeMetrics({ now: today(),
   days: Object.fromEntries(live('days').map(r => [r.id, r])), body: Object.fromEntries(live('body').map(r => [r.id, r])),
-  acts: activities(), food: live('food'), sessions: live('sessions'), journal: journalAnswers(),
-  cfg: Object.fromEntries(['hr_max', 'hr_easy', 'rhr_default', 'sleep_target', 'protein', 'kcal_rest', 'kcal_easy', 'kcal_hard'].map(k => [k, +setting(k) || DEFAULTS[k]])),
+  acts: activities(), food: live('food'), sessions: live('sessions'), journal: journalAnswers(), races: live('races'), scores: Object.fromEntries(live('scores').map(r => [r.id, r])),
+  cfg: { ...Object.fromEntries(['hr_max', 'hr_easy', 'rhr_default', 'sleep_target', 'protein', 'kcal_rest', 'kcal_easy', 'kcal_hard'].map(k => [k, +setting(k) || DEFAULTS[k]])), latency: n0(setting('latency')) },
 }));
-/** Activities; one written by hand in the marathon log gives way to the watch's own record of that sport that day. */
-function activities() {
-  const all = live('activities'), by = {}; for (const a of all) if (a.source !== 'log' && a.source !== 'app') (by[a.date + FAMILY(a.type)] = by[a.date + FAMILY(a.type)] || []).push(a);
-  const same = a => by[a.date + FAMILY(a.type)] || (FAMILY(a.type) === 'run' && n0(a.km) >= 10 && [-1, 1].some(n => (by[addDays(a.date, n) + 'run'] || []).some(w => Math.abs(n0(w.km) / a.km - 1) < .05)));   // a long run noted on the day next to it
-  return all.filter(a => a.source !== 'log' || !same(a));
+const patterns = () => { const m = metrics(); return PT || (PT = makePatterns(m, { habits: habitList(), experiment: setting('experiment') })); };
+/** The recovery of a morning is kept as it was first seen, and only that night's own figures can change it: not what comes later. */
+function keepScores() {
+  if (!connected()) return; const m = metrics(), t = today(), rows = [];
+  for (let i = 0; i < 3; i++) { const d = addDays(t, -i), r = m.recovery(d), z = k => String(Math.round(r.parts.find(p => p.k === k).z * 1000) / 1000); if (!r || r.pct === null || r.kept) continue; rows.push({ id: d, recovery: String(r.pct), z_hrv: z('hrv'), z_rhr: z('rhr'), z_sleep: z('sleep'), hrv: String(DB.days[d].hrv), sleep_h: String(DB.days[d].sleep_h), sleep: String(m.sleep(d).pct), v: m.version, deleted: '' }); }
+  if (rows.length) putMany('scores', rows);
 }
-function touch(tab, r) { DB[tab][r.id] = r; (DIRTY[tab] = DIRTY[tab] || {})[r.id] = r.updated; M = null; dataSeen++; }
+/** Did the watch record this one too? The same sport that day, with a like distance or time. */
+const twin = (a, w) => a.own !== '1' && FAMILY(w.type) === FAMILY(a.type) && (n0(a.km) && n0(w.km) ? Math.abs(w.km / a.km - 1) <= .15 : n0(a.min) && n0(w.min) ? Math.abs(w.min / a.min - 1) <= .35 : !n0(a.km) && !n0(a.min));
+let TWINS = {};                                   // record of the watch -> the one written by hand that it stands for
+/** Activities; one written by hand gives way to the watch's own record of it, one to one. */
+function activities() {
+  const all = live('activities'), by = {}; TWINS = {}; for (const a of all) if (a.source !== 'log' && a.source !== 'app') (by[a.date + FAMILY(a.type)] = by[a.date + FAMILY(a.type)] || []).push(a);
+  const same = a => by[a.date + FAMILY(a.type)] || (FAMILY(a.type) === 'run' && n0(a.km) >= 10 && [-1, 1].some(n => (by[addDays(a.date, n) + 'run'] || []).some(w => Math.abs(n0(w.km) / a.km - 1) < .05)));   // a long run noted on the day next to it
+  const gap = (a, w) => n0(a.km) && n0(w.km) ? Math.abs(w.km / a.km - 1) : n0(a.min) && n0(w.min) ? Math.abs(w.min / a.min - 1) : 1, mine = new Set();
+  for (const [, a, w] of all.filter(a => a.source === 'app').flatMap(a => (by[a.date + FAMILY(a.type)] || []).filter(w => twin(a, w)).map(w => [gap(a, w), a, w])).sort((x, y) => x[0] - y[0])) if (!mine.has(a.id) && !TWINS[w.id]) { TWINS[w.id] = a; mine.add(a.id); }
+  return all.filter(a => a.source === 'app' ? !mine.has(a.id) : a.source !== 'log' || !same(a));
+}
+/** Of a day of the journal, the measures, an activity or a session only what you touched is sent, and of the answers only yours: another phone may have written the rest, and this one may not know yet.
+    With each thing go the values it had here before, so the sheet can tell a correction from something that another phone wrote. */
+const PART = loadLS(LS.part, {}), BY_PART = ['journal', 'body', 'activities', 'sessions'], partKey = (t, id) => t + '/' + id;
+function partOf(t, r) {
+  const k0 = partKey(t, r.id), now = DB[t][r.id], p = PART[k0] || { cols: {}, ans: {}, had: {} }, read = x => { try { return Object(JSON.parse(x.answers || '{}')); } catch { return {}; } }, add = (o, k, v) => { const l = o[k] = o[k] || []; if (!l.includes(v)) l.push(v); };
+  const mark = (old, r) => {
+    for (const k in r) if (k !== 'id' && k !== 'updated' && k !== 'answers' && String(r[k] ?? '') !== String(old[k] ?? '')) add(p.cols, k, String(old[k] ?? ''));
+    if (t === 'journal') { const a = read(old), b = read(r); for (const h of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[h] !== b[h]) { p.ans[h] = b[h] === undefined ? null : b[h]; add(p.had, h, a[h] === undefined ? null : a[h]); } }
+  };
+  if (!PART[k0] && (DIRTY[t] || {})[r.id] && now) mark({}, now);          // it was waiting without a list: all of it counts as touched
+  mark(now || {}, r); PART[k0] = p;
+}
+/** What is sent of a row that changed: all of it, for a sheet that does not have it, and which part to change if it does. */
+const toSend = (t, id) => { const r = DB[t][id], p = PART[partKey(t, id)]; return !r || !p ? r : { ...r, cols: Object.keys(p.cols), had: { cols: p.cols, ans: p.had }, ...(t === 'journal' ? { patch: p.ans } : {}) }; };
+function touch(tab, r) { if (BY_PART.includes(tab)) partOf(tab, r); DB[tab][r.id] = r; (DIRTY[tab] = DIRTY[tab] || {})[r.id] = r.updated; M = null; dataSeen++; }
 function flush() {
   full = false; if (!saveLS(LS.db, DB) && !gone) { const old = addDays(today(), -30); for (const d in DB.days) if (d < old) { delete DB.days[d].hr_line; delete DB.days[d].stress_line; } full = false; saveLS(LS.db, DB); }      // the day curves take the most room
-  saveLS(LS.dirty, DIRTY); syncBadge(); scheduleSync(); }
+  saveLS(LS.dirty, DIRTY); saveLS(LS.part, PART); syncBadge(); scheduleSync(); }
+/** Later than what the row had, even if the clock of the phone that wrote it runs ahead: the last one to write wins. */
+const after = r => { const n = stamp(), t = r ? Date.parse(r.updated) : NaN; return t >= Date.parse(n) ? new Date(t + 1).toISOString() : n; };
 /** Saves a row, new or changed, and queues it for the sheet. */
-function put(tab, row) { const r = { ...DB[tab][row.id], ...row, updated: stamp() }; touch(tab, r); flush(); return r; }
-function putMany(tab, rows) { const at = stamp(); rows.forEach(r => touch(tab, { ...DB[tab][r.id], ...r, updated: at })); flush(); }
+function put(tab, row) { const r = { ...DB[tab][row.id], ...row, updated: after(DB[tab][row.id]) }; touch(tab, r); flush(); return r; }
+function putMany(tab, rows) { rows.forEach(r => touch(tab, { ...DB[tab][r.id], ...r, updated: after(DB[tab][r.id]) })); flush(); }
 /** Deletes with an Undo in the message. */
 function removeRow(tab, id, what) { const old = DB[tab][id]; if (!old) return; put(tab, { id, deleted: '1' }); toast(`${what} deleted`, 'Undo', () => { put(tab, { ...old, deleted: '' }); render(true); if (sheetOn()) refreshSheet(); }); }
 const pending = () => Object.values(DIRTY).reduce((n, o) => n + Object.keys(o).length, 0);
@@ -743,29 +1006,30 @@ const connected = () => !DEMO && !!(CONN.url && CONN.key);
 function scheduleSync(ms = 2500) { clearTimeout(syncTimer); if (connected()) syncTimer = setTimeout(() => syncNow(false), ms); }
 async function syncNow(manual) {
   if (!connected()) return; if (syncing) { again = true; return; }
-  syncing = true; again = false; syncBadge();
-  const sent = JSON.parse(JSON.stringify(DIRTY)), seen = dataSeen, changes = {};
-  for (const t in sent) changes[t] = Object.keys(sent[t]).map(id => DB[t][id]).filter(Boolean);
+  clearTimeout(syncTimer); syncing = true; again = false; syncBadge();
+  const sent = JSON.parse(JSON.stringify(DIRTY)), seen = dataSeen, changes = {}; let plain = false;
+  for (const t in sent) changes[t] = Object.keys(sent[t]).map(id => toSend(t, id)).filter(Boolean);
   try {
     const res = await fetch(CONN.url, { method: 'POST', body: JSON.stringify({ key: CONN.key, changes }), signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
     const j = await res.json().catch(() => { throw new Error('That address did not answer like the Google Sheet script'); });
     if (!j.ok) throw new Error(j.error || 'The sheet returned an error');
-    if (!j.tabs || TABS.some(t => !Array.isArray(j.tabs[t]))) throw new Error('Incomplete answer from the sheet. Nothing was changed');
-    for (const t in sent) for (const id in sent[t]) if (DIRTY[t] && DIRTY[t][id] === sent[t][id]) delete DIRTY[t][id];
+    plain = !!j.tabs && !Array.isArray(j.tabs.scores);                    // a script from before that tab: the rest goes on as always
+    if (!j.tabs || TABS.some(t => t !== 'scores' && !Array.isArray(j.tabs[t]))) throw new Error('Incomplete answer from the sheet. Nothing was changed');
+    for (const t in sent) for (const id in sent[t]) if (!(plain && (t === 'journal' || t === 'activities')) && DIRTY[t] && DIRTY[t][id] === sent[t][id]) { delete DIRTY[t][id]; delete PART[partKey(t, id)]; }
     const before = JSON.stringify(DB); let db = {};
-    for (const t of TABS) { db[t] = {}; for (const r of j.tabs[t]) if (r && r.id) db[t][r.id] = r;
+    for (const t of TABS) { if (plain && t === 'scores') { db[t] = DB[t]; delete DIRTY[t]; continue; } db[t] = {}; for (const r of j.tabs[t]) if (r && r.id) db[t][r.id] = r;
       for (const id in DIRTY[t] || {}) if (DB[t][id]) db[t][id] = DB[t][id];          // changed here while it was travelling
-      for (const id in DB[t]) if (!db[t][id]) { db[t][id] = DB[t][id]; (DIRTY[t] = DIRTY[t] || {})[id] = DB[t][id].updated || stamp(); } }   // rows are never erased, only marked: a missing one is sent again
+      for (const id in DB[t]) if (!db[t][id] || (t !== 'days' && String(db[t][id].updated) < String(DB[t][id].updated))) { db[t][id] = DB[t][id]; (DIRTY[t] = DIRTY[t] || {})[id] = DB[t][id].updated || stamp(); } }   // rows are never erased, only marked: a missing one is sent again
     if (seen !== dataSeen) for (const t of TABS) for (const id in DB[t]) if (!db[t][id] || String(db[t][id].updated) < String(DB[t][id].updated)) db[t][id] = DB[t][id];
     CONN.lastSync = stamp(); CONN.lastError = '';
     const changed = JSON.stringify(db) !== before; if (changed) { DB = db; M = null; }
-    saveLS(LS.db, DB); saveLS(LS.dirty, DIRTY); saveLS('tr.cfg', CONN);
-    if (changed && !document.querySelector('#sheet.on')) render(true);
+    saveLS(LS.db, DB); saveLS(LS.dirty, DIRTY); saveLS(LS.part, PART); saveLS('tr.cfg', CONN);
+    if (!plain) keepScores(); if (changed && !document.querySelector('#sheet.on')) render(true);
     if (manual) toast('Synced with your sheet');
   } catch (e) {
     CONN.lastError = e.name === 'TypeError' || e.name === 'TimeoutError' || e.name === 'AbortError' ? (navigator.onLine === false ? 'No connection' : 'Could not reach the sheet') : e.message;
     saveLS('tr.cfg', CONN); if (manual) toast(CONN.lastError);
-  } finally { syncing = false; syncBadge(); if (again || (!CONN.lastError && pending())) scheduleSync(again ? 300 : 2500); }
+  } finally { syncing = false; syncBadge(); if (again || (!CONN.lastError && !plain && pending())) scheduleSync(again ? 300 : 2500); }
 }
 /** One question to the script of the sheet, apart from the sync (a photo, the evening notice). What goes wrong comes in words. */
 async function askScript(body, ms = 30000, conn = CONN) {
@@ -782,7 +1046,7 @@ function syncState() {
   if (CONN.lastError) return ['err', CONN.lastError === 'No connection' ? 'Offline' : 'Not synced'];
   if (pending()) return ['pend', `${pending()} to send`];
   const t = CONN.lastSync ? new Date(CONN.lastSync) : null;
-  return ['ok', t ? (localDay(t) === today() ? t.toTimeString().slice(0, 5) : dayName(localDay(t))) : 'Connected'];
+  return ['ok', t ? (localDay(t) === localDay(Date.now()) ? t.toTimeString().slice(0, 5) : dayName(localDay(t))) : 'Connected'];
 }
 function syncBadge() { const b = document.getElementById('sync'); if (b) { const [c, t] = syncState(); b.innerHTML = `<i class="${c}"></i><span>${esc(t)}</span>`; b.setAttribute('aria-label', `Sync: ${t}`); } }
 
@@ -918,7 +1182,7 @@ const here = () => stack[stack.length - 1] || { p: UI.tab, a: '' };
 const isToday = () => day === today();
 
 function render(quiet) {
-  const t = today(); if (t !== lastToday) { if (day === lastToday) day = t; lastToday = t; }      // the app was left open overnight
+  const t = today(); if (t !== lastToday) { if (day === lastToday) day = t; lastToday = t; M = null; }      // the app was left open overnight
   CH = {}; chN = 0;
   const y = scrollY, cur = here(), page = PAGES[cur.p] || PAGES.home, empty = !DEMO && !connected() && !UI.started && !TABS.some(k => k !== 'settings' && live(k).length);
   const v = empty && !stack.length ? PAGES.hello() : page(cur.a);
@@ -948,7 +1212,7 @@ ACT.setday = () => { const v = $('#f_day').value; if (v) { day = v; closeSheet()
 ACT.sync = () => { if (connected()) syncNow(true); else go('settings'); };
 
 /* bottom sheet */
-let back = null, shName = '', shArg = null;
+let back = null, shName = '', shArg = null, dayWas = '';      // dayWas: the day that was open before editing another one
 const sheetOn = () => $('#sheet').classList.contains('on');
 function openSheet(name, arg) {
   if (!sheetOn()) back = document.activeElement;
@@ -959,7 +1223,7 @@ function openSheet(name, arg) {
   if (s.then) s.then(el);
 }
 const refreshSheet = () => { const y = $('#sheet').scrollTop; openSheet(shName, shArg); $('#sheet').scrollTop = y; };
-function closeSheet() { const el = $('#sheet'); sf = rf = af = pf = jr = ph = null; if (!sheetOn()) return; el.classList.remove('on'); $('#veil').classList.remove('on'); $('#app').inert = false; setTimeout(() => { if (!sheetOn()) { $('#veil').classList.remove('show'); el.textContent = ''; } }, 220); if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+function closeSheet() { const el = $('#sheet'); sf = rf = af = pf = jr = ph = xf = null; if (dayWas) { day = dayWas; dayWas = ''; } if (!sheetOn()) return; el.classList.remove('on'); $('#veil').classList.remove('on'); $('#app').inert = false; setTimeout(() => { if (!sheetOn()) { $('#veil').classList.remove('show'); el.textContent = ''; } }, 220); if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
 ACT.close = () => { closeSheet(); render(true); };
 ACT.sheet = d => openSheet(d.s, d.v);
 /** The round button. In Training it adds to the day marked there. */
@@ -1014,18 +1278,24 @@ const MET = {
   kcal_total: { n: 'Calories burned', u: 'kcal', bar: true }, steps: { n: 'Steps', bar: true }, vo2: { n: 'VO2 max', b: 'up', about: 'The oxygen you can use at full effort, estimated by Garmin from your runs.' },
   weight: { n: 'Weight', u: 'kg', dec: 1 }, fat: { n: 'Body fat', u: '%', dec: 1 }, waist: { n: 'Waist', u: 'cm', dec: 1 },
   deep_h: { n: 'Deep sleep', b: 'up', fmt: v => fmtH(v), col: 'var(--sleep)', bar: true }, rem_h: { n: 'REM sleep', b: 'up', fmt: v => fmtH(v), col: 'var(--sleep)', bar: true },
+  hr_sleep: { n: 'Heart rate asleep', u: 'bpm', b: 'down', about: 'Average of the whole night. The recovery uses this one once there are 14 nights with it.' }, wakes: { n: 'Times awake at night', b: 'down', bar: true, col: 'var(--sleep)' },
+  tense: { n: 'Medium or high stress', b: 'down', fmt: v => fmtH(v), bar: true, col: 'var(--mid)', get: d => { const x = metrics().stress(d); return x && x.wake ? x.wake.tense / 60 : null; }, about: 'Time of the day, awake, with Garmin\'s stress level over 50. Sport is not counted.' },
+  tense_sleep: { n: 'Stress while asleep', b: 'down', fmt: v => fmtH(v), bar: true, col: 'var(--sleep)', get: d => { const x = metrics().stress(d); return x && x.asleep ? x.asleep.tense / 60 : null; }, about: 'Time of the night with Garmin\'s stress level over 50. Late dinners, alcohol and hard evenings raise it.' },
   eaten: { n: 'Calories eaten', u: 'kcal', bar: true, col: 'var(--mid)', get: d => { const e = metrics().eaten(d); return e.n ? e.kcal : null; } },
   protein: { n: 'Protein', u: 'g', bar: true, col: 'var(--mid)', get: d => { const e = metrics().eaten(d); return e.n ? e.protein : null; } },
 };
 /** Measures that grow through the day: today, half done, stays out of averages. */
-const GROWS = ['strain', 'eaten', 'protein', 'kcal_total', 'steps', 'stress'], counts = (k, d) => !(GROWS.includes(k) && d >= today());
+const GROWS = ['strain', 'eaten', 'protein', 'kcal_total', 'steps', 'stress', 'tense'], counts = (k, d) => !(GROWS.includes(k) && d >= today());
 const SLOW = ['weight', 'fat', 'waist', 'vo2'];
 const mv = (k, d) => MET[k].get ? MET[k].get(d) : metrics().val(k, d);
 const mf = (k, v) => v === null || v === undefined ? 'No data' : MET[k].fmt ? MET[k].fmt(v) : MET[k].sign ? (+N(v, 1) > 0 ? '+' : +N(v, 1) < 0 ? '−' : '') + N(Math.abs(v), 1) : N(v, MET[k].dec || 0);
 const usualText = (k, u) => { const a = mf(k, u.lo), b = mf(k, u.hi); return a === b ? `Usual ${a}` : `Usual ${a} to ${b}`; };
 const mu = (k, v) => `${mf(k, v)}${v !== null && MET[k].u ? `<small>${MET[k].u}</small>` : ''}`;
-/** Usual range for any measure, also the computed ones. */
-function usualOf(k, d) { if (!MET[k].get) return metrics().usual(k, d); const a = []; for (let i = 1; i <= 30; i++) { const v = mv(k, addDays(d, -i)); if (v !== null) a.push(v); } if (a.length < 7) return null; const m = mean(a), s = sdOf(a); return { mean: m, lo: Math.max(MET[k].min ?? 0, m - 2 * s), hi: Math.min(MET[k].max ?? Infinity, m + 2 * s), n: a.length }; }
+/** Usual range for any measure, also the computed ones: always worked out the same way (metrics.js). */
+function usualOf(k, d) {
+  if (!MET[k].get) return metrics().usual(k, d); const a = []; for (let i = 1; i <= 60 && a.length < 30; i++) { const v = mv(k, addDays(d, -i)); if (v !== null) a.push(v); }
+  const u = metrics().centreOf(k, a); return u && { ...u, lo: Math.max(MET[k].min ?? 0, u.lo), hi: Math.min(MET[k].max ?? Infinity, u.hi) };
+}
 /** The last value within a few days, for things not measured every day. */
 const lastOf = (k, d, n = 60) => { for (let i = 0; i < n; i++) { const x = addDays(d, -i), v = mv(k, x); if (v !== null) return { d: x, v }; } return null; };
 function tile(k) {
@@ -1044,25 +1314,64 @@ function dials(d) {
   ${one('strain', 'Strain', st !== null ? N(st, 1) : '--', ring(st ? st / 21 : 0, 'var(--strain)', tg ? [tg.lo / 21, tg.hi / 21] : null))}</div>`;
 }
 const pullTip = () => connected() ? ' Pull this page down to read Garmin.' : '';
-const nowText = r => r.pct === null ? r.nonight ? `Last night is not here, so there is no recovery yet.${pullTip()}` : `Learning your usual values. ${plural(Math.max(1, r.missing), 'more night')} and your recovery will be here.` : '';
+const nowText = r => r.pct !== null ? '' : r.nonight ? `Last night is not here, so there is no recovery yet.${pullTip()}` : r.lack ? `The watch sent no ${r.lack.join(' or ')} for last night, so there is no recovery.` : `Learning your usual values. ${plural(Math.max(1, r.missing), 'more night')} and your recovery will be here.`;
+/** The same for a day gone by. */
+const thenText = r => r.nonight ? 'No night from the watch, so there was no recovery that morning.' : r.lack ? `The watch sent no ${r.lack.join(' or ')} that night, so there was no recovery.` : 'Your usual values were not known yet that day.';
 /** Changes a session for an easy run, or moves it, straight from the advice. */
 const swapBtns = s => `<div class="pills" style="margin-top:10px"><button class="pill" data-a="makeeasy" data-v="${esc(s.id)}">Make it easy</button><button class="pill" data-a="movses" data-v="${esc(s.id)}" data-n="1">Move it a day</button></div>`;
 ACT.makeeasy = d => { const was = { ...DB.sessions[d.v] }; put('sessions', { id: d.v, kind: 'easy', ...usualSes('easy'), ord: 'own' }); render(true); toast('Now an easy run', 'Undo', () => { put('sessions', was); render(true); }); };
+/** What a day did, against what its recovery could take. */
+const STATE = { restoring: 'A light day, below what your body could take. It helps you recover.', maintaining: 'About what your body could take.', over: 'More than your body was ready for. Sleep matters more after a day like this.' };
+/** The words for a day against its target. If the plan asked for more than a low recovery takes, that is said: otherwise "within the target" and "too much" would not fit together. */
+const stateText = (ds, tg, st) => ds === 'over' && tg && tg.tight && st <= tg.hi + .5 ? `${st >= tg.lo - .5 ? 'The plan asked for it, but it was' : 'Less than the plan asked, and still'} more than a low recovery takes. Sleep matters more after a day like this.` : STATE[ds] || '';
+/** "target of 10 to 13", or "limit of 9" when there is only a ceiling. */
+const aimText = tg => tg.lo ? `target of ${tg.lo} to ${tg.hi}` : `limit of ${tg.hi}`;
+const STATEN = { restoring: 'Restoring', maintaining: 'Maintaining', over: 'Overreaching' };
+/** Before four in the morning, has the new day begun already, because you have slept? */
+const newDay = () => today() === localDay(Date.now());
+const evening = () => { const h = new Date().getHours(); return isToday() && (h >= 20 || (h < 4 && !newDay())); };
+/** When the watch was last read, for the figures that go on growing. */
+function readAt() { const u = isToday() && connected() ? (DB.days[localDay(Date.now())] || DB.days[day] || {}).updated : '', t = u ? new Date(u) : null; return t && !isNaN(t) && localDay(t) === localDay(Date.now()) ? `From the reading at ${t.toTimeString().slice(0, 5)}.` : ''; }
+/** Can the day be judged? Only once it is over, or in the evening with a reading of that same evening: the one of the morning knows nothing of what came after. */
+function judged() {
+  if (!isToday()) return true; if (!evening()) return false; if (!connected()) return true;
+  const t = new Date((DB.days[localDay(Date.now())] || DB.days[day] || {}).updated || ''), g = new Date(day + 'T19:00:00'); return !isNaN(t) && t >= g;
+}
+/** The card under the dials. In the morning, how you are, what to do and why; from eight in the evening, how the day went. */
+function outlook() {
+  const m = metrics(), a = m.advice(day), race = m.plan(day).some(s => s.kind === 'race'), next = m.plan(addDays(day, 1)).some(s => s.kind === 'race'), at = readAt();
+  if (!evening() || race || next || a.ill) return `<div class="card say">${ico('chat')}<div>${coach(day)}</div></div>`;
+  const st = m.strain(day), tg = m.strainTarget(day), e = m.eaten(day), t = m.target(day), left = Math.round(t.kcal - e.kcal), prot = Math.round(t.protein - e.protein), ds = m.dayState(day);
+  const one = st === null ? 'Nothing from the watch yet for today.' : !judged() && ds !== 'over' ? `Strain ${N(st, 1)} so far.` : `Strain ${N(st, 1)}${tg ? st > tg.hi + .5 ? `, over the ${aimText(tg)}.` : st >= tg.lo - .5 ? ', within the target.' : `, under the ${aimText(tg)}.` : '.'} ${stateText(ds, tg, st)}`;
+  const two = !e.n ? '' : `${left > 100 ? `${N(left)} kcal left for today` : overAte(day) ? `${N(-left)} kcal over the target` : 'Calories on target'}${prot > 10 ? `, and ${prot} g of protein to go` : ', and the protein is done'}.`;
+  return `<div class="card say">${ico('moon')}<div><p>${esc(one)}</p>${two ? `<p>${esc(two)}</p>` : ''}${at ? `<p>${at}${pullTip()}</p>` : pullTip() ? `<p>${pullTip().trim()}</p>` : ''}</div></div>`;
+}
+/** Two tiles as WHOOP has them on Home: the vitals of the night and the stress of the day. */
+function monitors() {
+  const m = metrics(), v = m.vitals(day), out = v.list.filter(x => x.out), st = mv('stress', day), x = m.stress(day), t = (k, n, b, tag) => `<div class="card"><button data-a="tab" data-p="health" data-k="${k}"><span class="capt">${n}${go_}</span><b>${b}</b><span class="tagc">${tag}</span></button></div>`;
+  if (!v.list.length && st === null) return '';
+  return `<div class="duo">${t('vitals', 'Vitals', !v.list.length ? '--' : v.known ? `${v.inside}<small>of ${v.known}</small>` : '--', !v.list.length ? 'No night yet' : !v.known ? 'Learning' : !out.length ? 'in your range' : out.length === 1 ? `${esc(SHORT[out[0].k])} ${out[0].out > 0 ? 'up' : 'down'}` : `${out.length} outside`)}
+  ${t('stress', 'Stress', st === null ? '--' : `${N(st, 1)}<small>of 3</small>`, st === null ? 'No data yet' : x && x.wake ? `${fmtMin(x.wake.tense)} tense` : stressWord(st))}</div>`;
+}
+/** The word for an average of stress, with the same cuts as the minutes (Garmin's 25, 50 and 75). */
+const stressWord = v => v <= .755 ? 'Rest' : v <= 1.505 ? 'Low' : v <= 2.255 ? 'Medium' : 'High';
+const SHORT = { hrv: 'HRV', rhr: 'Heart rate', resp: 'Breathing', spo2: 'Oxygen', skin_temp: 'Skin' };
 function coach(d) {
-  const m = metrics(), r = m.recovery(d), tg = m.strainTarget(d), st = m.strain(d), a = m.advice(d), now = isToday(), say = (x, y) => `<p>${esc(x)}</p>${y ? `<p>${esc(y)}</p>` : ''}${ch}`;
+  const m = metrics(), r = m.recovery(d), tg = m.strainTarget(d), st0 = m.strain(d), st = st0 === null ? null : Math.round(st0 * 10) / 10, a = m.advice(d), now = isToday(), say = (x, y) => `<p>${esc(x)}</p>${y ? `<p>${esc(y)}</p>` : ''}${ch}`;
   const hard = a.swap || (r && r.band === 'low' && m.plan(d).find(s => ['key', 'long'].includes(s.kind) && !s.status && !m.doneBy(s))), ch = now && hard && !a.ill ? swapBtns(hard) : '';
   const race = m.plan(d).find(s => s.kind === 'race' && s.status !== 'skipped'), next = m.plan(addDays(d, 1)).find(s => s.kind === 'race' && s.status !== 'skipped');
   const rr = race && races().find(x => x.date === d);
-  if (race && !a.ill) return m.doneBy(race) ? say(`${race.title} done${rr && n0(rr.result) ? ` in ${fmtTime(+rr.result)}${n0(rr.goal) ? `, goal ${fmtTime(+rr.goal)}` : ''}` : ''}. Strain ${N(st, 1)}.`, now ? 'Sleep and food come first now.' : '') : say(`Race day: ${race.title}.`, race.detail);
+  if (race && !a.ill) return m.doneBy(race) ? say(`${race.title} done${rr && n0(rr.result) ? ` in ${fmtTime(+rr.result)}${n0(rr.goal) ? `, goal ${fmtTime(+rr.goal)}` : ''}` : ''}.${st === null ? '' : ` Strain ${N(st, 1)}.`}`, now ? 'Sleep and food come first now.' : '') : say(`Race day: ${race.title}.`, race.detail);
   if (now && a.ill) return say(a.fix);
   if (now && next) return say(`${next.title} is tomorrow. Rest, eat well and go to bed early.`, a.fix);
   if (!r) { const l = m.lastDay('hrv'); return isToday() ? `<p>Last night is not here yet.</p><p>${l ? `Latest night from the watch: ${dayName(l)}.${pullTip()}` : connected() ? pullTip().trim() : 'It arrives when your Garmin syncs with the sheet.'}</p>` : `<p>No data from the watch that day.</p>`; }
-  if (r.pct === null) return say(now ? nowText(r) : 'No recovery that day.');
-  if (!now) return say(`${BAND[r.band]} recovery that morning.${tg && st !== null ? ` Strain ${N(st, 1)}, with ${tg.lo} to ${tg.hi} as the target.` : ''}`, a.good);
-  let s = { rest: { high: 'Well recovered, and the plan has rest today.', medium: 'The plan has rest today, and it fits.', low: 'Your body asks for the rest the plan has today.' }, low: { low: 'Your body asks for less than the plan has today.' }, plan: { high: 'Your body is ready for what the plan has today.', medium: 'You can do what the plan has today, without forcing.', low: 'Take what the plan has today very easy.' } }[tg.why];
-  s = s ? s[r.band] : { high: 'Your body is ready for a hard day.', medium: 'You can train, without forcing.', low: 'Your body asks for an easy day.' }[r.band];
-  s += st !== null && st > tg.hi ? ` You are over the strain target of ${tg.lo} to ${tg.hi}.` : st !== null && st >= tg.lo ? ` Strain is within the target of ${tg.lo} to ${tg.hi}.` : tg.why === 'rest' ? ` Keep strain under ${tg.hi}.` : ` Aim for a strain of ${tg.lo} to ${tg.hi}.`;
-  return say(s, a.fix || (r.weak ? 'There is no HRV to compare, so this figure is less reliable.' : r.parts.length === 1 ? 'Only HRV could be compared, so this figure is less reliable.' : a.good));
+  if (r.pct === null) return say(now ? nowText(r) : thenText(r));
+  if (!now) return say(`${BAND[r.band]} recovery that morning.${tg && st !== null ? ` Strain ${N(st, 1)}, with a ${aimText(tg)}.` : ''}`, [stateText(m.dayState(d), tg, st0), a.good].filter(Boolean).join(' '));
+  if (!tg) return say(`${BAND[r.band]} recovery.`, a.fix || a.good);
+  if (tg.why === 'signs') return say(a.fix, st !== null && st > tg.hi + .5 ? `You are already over a strain of ${tg.hi}, which is enough for today.` : st !== null && st >= tg.hi ? `You have reached a strain of ${tg.hi}, which is enough for today.` : `Keep strain under ${tg.hi}.`);
+  let s = { rest: { high: 'Well recovered, and the plan has rest today.', medium: 'The plan has rest today, and it fits.', low: 'Your body asks for the rest the plan has today.' }, plan: { high: 'Your body is ready for what the plan has today.', medium: 'You can do what the plan has today, without forcing.', low: tg.tight ? 'The plan asks for more today than a low recovery takes.' : 'Take what the plan has today very easy.' }, recovery: { high: 'Your body is ready for a hard day.', medium: 'You can train, without forcing.', low: 'Your body asks for an easy day.' }}[tg.why][r.band];
+  s += tg.tight && (st === null || st < tg.lo) ? ` It would be a strain of ${tg.lo} to ${tg.hi}.` : st !== null && st > tg.hi + .5 ? ` You are over the strain ${aimText(tg)}.` : st !== null && st >= tg.lo && tg.lo ? ` Strain is within the target of ${tg.lo} to ${tg.hi}.` : tg.lo ? ` Aim for a strain of ${tg.lo} to ${tg.hi}.` : st !== null && st >= tg.hi ? ` You have reached a strain of ${tg.hi}, which is enough for today.` : ` Keep strain under ${tg.hi}.`;
+  return say(s, a.fix || (r.firm ? whyRecovery(r) : 'Still learning your usual values: this figure will settle in a few nights.'));
 }
 const chipFor = a => `<span class="chip">${ico(SPORT[FAMILY(a.type)][0])}${N(metrics().toStrain(metrics().load(a)), 1)}</span>`;
 const actName = a => a.name && !/^(running|strength|other)$/i.test(a.name) ? a.name : SPORT[FAMILY(a.type)][1];
@@ -1079,10 +1388,11 @@ ACT.tick = d => { const s = DB.sessions[d.v], done = metrics().doneBy(s), was = 
 
 PAGES.home = () => {
   const m = metrics(), acts = m.actsOn(day), plan = m.plan(day).filter(s => !acts.length || typeof m.doneBy(s) !== 'object'), sl = m.sleep(day), row = DB.days[day] || {}, race = nextRace(day);
-  const e = m.eaten(day), tg = m.target(day), jr = DB.journal[day], jd = jr && jr.deleted !== '1' && (jr.answers || jr.text || jr.feel);
+  const e = m.eaten(day), tg = m.target(day), jr = DB.journal[day], jd = jr && jr.deleted !== '1' && wrote(jr);
   const week = [...Array(7)].map((_, i) => addDays(day, i - 6));
+  const jrow = `<div class="list"><button class="row" data-a="sheet" data-s="journal"><span class="ic">${ico('note')}</span><span class="g"><span class="t">Journal</span><span class="s">${jd ? journalLine(jr) : 'How the day went and what may affect your sleep'}</span></span>${jd ? go_ : ico('plus', 'go')}</button></div>`;
   return { day: true, html: `${dials(day)}
-  <div class="card say">${ico('chat')}<div>${coach(day)}</div></div>
+  ${outlook()}${evening() ? tonightCard() + jrow : ''}${checkin()}${newsCard()}${monitors()}
   <h2>${isToday() ? 'My day' : 'That day'}<button class="more" data-a="sheet" data-s="activity">Add activity</button></h2>
   <div class="list">${sl ? `<button class="row" data-a="go" data-p="sleep"><span class="chip sl">${ico('moon')}${sl.pct}%</span><span class="g"><span class="t">${fmtH(sl.h)} of sleep</span><span class="s">${row.bed && row.wake ? `${row.bed} to ${row.wake} · ` : ''}needed ${fmtH(sl.need.total)}</span></span>${go_}</button>` : ''}
   ${acts.map(a => actRow(a)).join('')}${plan.map(s => sesRow(s)).join('')}
@@ -1090,20 +1400,20 @@ PAGES.home = () => {
   ${race || isToday() ? `<h2>My plan</h2>
   <div class="card">${race ? raceCard(race) : `<div class="empty">No race ahead. Pick one and the sessions are laid out week by week.<br><button class="btn" data-a="sheet" data-s="race">Plan a race</button></div>`}</div>` : ''}
   <button class="card meters" data-a="tab" data-p="food" style="width:100%">${meter('Calories', e.kcal, tg.kcal, 'kcal', DAYTYPE[tg.type], overAte(day) ? 'var(--bad)' : 'var(--mid)')}${meter('Protein', e.protein, tg.protein, 'g')}</button>
-  <h2>My dashboard<button class="more" data-a="sheet" data-s="dashboard" aria-label="Choose what to show">${ico('edit')}</button></h2>
-  <div class="list">${setting('dashboard').filter(k => MET[k]).map(tile).join('') || '<p class="empty">Choose your measures with the pencil</p>'}</div>
   <h2>Strain and recovery${more('week', '', 'Week')}</h2>
   <div class="card">${strainRecovery(week)}</div>
-  ${tonightCard()}
-  <div class="list"><button class="row" data-a="sheet" data-s="journal"><span class="ic">${ico('note')}</span><span class="g"><span class="t">Journal</span><span class="s">${jd ? journalLine(jr) : 'How the day went and what may affect your sleep'}</span></span>${jd ? go_ : ico('plus', 'go')}</button></div>` };
+  <h2>My dashboard<button class="more" data-a="sheet" data-s="dashboard" aria-label="Choose what to show">${ico('edit')}</button></h2>
+  <div class="list">${setting('dashboard').filter(k => MET[k]).map(tile).join('') || '<p class="empty">Choose your measures with the pencil</p>'}</div>
+  ${evening() ? '' : tonightCard() + jrow}` };
 };
 const DAYTYPE = { rest: 'rest day', easy: 'easy day', hard: 'hard day' };
 /** Over the target only counts when you did not burn it either. */
 const overAte = d => { const m = metrics(), e = m.eaten(d).kcal, b = m.val('kcal_total', d); return e > m.target(d).kcal * 1.1 && !(b && e <= b); };
-/** Tonight: when to be in bed for the time you get up. The time can be changed, for an early race or a flight. */
+/** Tonight: when to be in bed to sleep all you need, most of it or enough. The time you get up can be changed, for an early race or a flight. */
 function tonightCard() {
-  if (!isToday()) return ''; const own = UI.wake && UI.wake.d === day ? UI.wake.t : '', tn = metrics().tonight(day, own), race = metrics().plan(addDays(day, 1)).some(s => s.kind === 'race');
-  return `<h2>Tonight<button class="more" data-a="sheet" data-s="wake">${tn.wake ? 'Change' : 'Set'} wake-up</button></h2><div class="card"><div class="kp"><div><b>${fmtH(tn.need.total)}</b><span>sleep needed</span></div>${tn.bed ? `<div><b>${tn.bed}</b><span>in bed by</span></div><div><b>${tn.wake}</b><span>${own ? 'wake-up tomorrow' : 'usual wake-up'}</span></div>` : ''}</div>${race && !own ? '<p class="hint">Race tomorrow: set the time you get up.</p>' : ''}</div>`;
+  if (!isToday()) return ''; const m = metrics(), own = UI.wake && UI.wake.d === day ? UI.wake.t : '', tn = m.tonight(day, own), race = m.plan(addDays(day, 1)).some(s => s.kind === 'race'), c = t => (+t.slice(0, 2) * 60 + +t.slice(3) + 720) % 1440, now = new Date(), past = b => evening() && c(b) < (now.getHours() * 60 + now.getMinutes() + 720) % 1440, over = tn.goals.every(g => past(g.bed)), late = b => !over && past(b);
+  return `<h2>Tonight<button class="more" data-a="sheet" data-s="wake">${tn.wake ? 'Change' : 'Set'} wake-up</button></h2><div class="card"><div class="kp"><div><b>${fmtH(tn.need.total)}</b><span>sleep needed</span></div>${tn.bed ? `<div><b>${tn.wake}</b><span>${own ? 'wake-up tomorrow' : 'usual wake-up'}</span></div>` : ''}</div>
+  ${tn.goals.length ? `<div class="cap2"><span>In bed by</span></div><div class="figs">${tn.goals.map((g, i) => `<div class="${late(g.bed) ? 'late' : ''}"><span>${['Peak, 100%', 'Perform, 85%', 'Get by, 70%'][i]}</span><b>${g.bed}</b></div>`).join('')}</div>` : ''}${over && tn.goals.length ? '<p class="hint">All three have gone by. The sooner, the better.</p>' : ''}${race && !own ? '<p class="hint">Race tomorrow: set the time you get up.</p>' : ''}</div>`;
 }
 SHEETS.wake = () => { const tn = metrics().tonight(day); return { title: 'Wake-up tomorrow', html: `<input type="time" id="w_t" aria-label="Time you get up" value="${esc(UI.wake && UI.wake.d === day ? UI.wake.t : tn.wake || '07:00')}">`, foot: `<button class="btn sec" data-a="wakeusual">Usual time</button><button class="btn" data-a="setwake">Save</button>` }; };
 ACT.setwake = () => { const t = $('#w_t').value; if (!t) return; UI.wake = { d: day, t }; saveLS(LS.ui, UI); closeSheet(); render(true); };
@@ -1120,7 +1430,7 @@ function strainRecovery(ds) {
     pts.push({ x, t: `<b>${st === null ? '--' : N(st, 1)}</b> strain<br>${has_ ? `${r.pct}% recovery, ${BAND[r.band].toLowerCase()}` : 'no recovery'}` }); });
   return wrap(`<svg viewBox="0 0 ${W} ${h}" height="${h}">${s}</svg>`, pts, 'Strain of each day and recovery of each morning, last 7 days', 48) + `<div class="lg"><span><i style="background:var(--strain)"></i>Strain</span><span>Recovery:</span><span><i style="background:var(--hi)"></i>High</span><span><i style="background:var(--mid)"></i>Medium</span><span><i style="background:var(--lo)"></i>Low</span></div>`;
 }
-SHEETS.dashboard = () => { const on = setting('dashboard'), keys = ['hrv', 'rhr', 'resp', 'sleep_h', 'deep_h', 'rem_h', 'spo2', 'skin_temp', 'stress', 'kcal_total', 'steps', 'vo2', 'weight', 'fat', 'waist', 'eaten', 'protein'];
+SHEETS.dashboard = () => { const on = setting('dashboard'), keys = ['hrv', 'rhr', 'resp', 'sleep_h', 'deep_h', 'rem_h', 'hr_sleep', 'wakes', 'spo2', 'skin_temp', 'stress', 'tense', 'kcal_total', 'steps', 'vo2', 'weight', 'fat', 'waist', 'eaten', 'protein'];
   return { title: 'My dashboard', html: `<div class="list">${keys.map(k => `<button class="row" role="switch" aria-checked="${on.includes(k)}" data-a="dash" data-v="${k}"><span class="g t">${MET[k].n}</span><span class="sw"></span></button>`).join('')}</div>` }; };
 ACT.dash = d => { const on = setting('dashboard'); setSetting('dashboard', on.includes(d.v) ? on.filter(k => k !== d.v) : [...on, d.v]); refreshSheet(); render(true); };
 
@@ -1129,50 +1439,54 @@ SHEETS.add = () => ({ title: 'Add', html: `<div class="list">${[['addfood', 'foo
 
 /* ------------------------------------------------------------------ deep dives */
 const big = (n, u, share, col, tg) => `<span class="ring">${ring(share, col, tg)}<span class="n">${n}<small>${u}</small></span></span>`;
-const rng = (v, u, better) => { if (!u || v === null) return ''; const a = u.mean - (u.hi - u.mean) * 2, b = u.mean + (u.hi - u.mean) * 2, p = x => clamp((x - a) / (b - a) * 100, 2, 98), out = v > u.hi || v < u.lo; return `<div class="rng" aria-hidden="true"><u style="left:${p(u.lo)}%;right:${100 - p(u.hi)}%"></u><i class="${out && better && (v > u.hi) !== (better === 'up') ? 'out' : ''}" style="left:${p(v)}%"></i></div>`; };
-function rangeRow(k, d) {
-  const v = mv(k, d), u = usualOf(k, d); if (v === null) return '';
-  return `<button class="row" data-a="go" data-p="trend" data-v="${k}" style="flex-wrap:wrap;gap:2px 12px;padding:12px 0"><span class="g"><span class="t">${MET[k].n}</span><span class="s">${u ? usualText(k, u) : 'Learning your usual'}</span></span><span class="v"><b>${mu(k, v)}</b><span>${versus(v, u, MET[k].b)}</span></span>${go_}<span style="flex:1 0 100%">${rng(v, u, MET[k].b)}</span></button>`;
+const rng = (v, u, better) => { if (!u || v === null) return ''; const a = u.lo - (u.hi - u.lo) / 2, b = u.hi + (u.hi - u.lo) / 2, p = x => clamp((x - a) / (b - a) * 100, 2, 98), out = v > u.hi || v < u.lo; return `<div class="rng" aria-hidden="true"><u style="left:${p(u.lo)}%;right:${100 - p(u.hi)}%"></u><i class="${out && better && (v > u.hi) !== (better === 'up') ? 'out' : ''}" style="left:${p(v)}%"></i></div>`; };
+/** pts: what this one added to the recovery or took from it. */
+const points = p => `<b class="${p > 0 ? 'gd' : p < 0 ? 'bd' : 'muted'}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}</b><span>${Math.abs(p) === 1 ? 'point' : 'points'}</span>`;
+function rangeRow(k, d, { u = usualOf(k, d), pts } = {}) {
+  const v = mv(k, d); if (v === null) return '';
+  return `<button class="row" data-a="go" data-p="trend" data-v="${k}" style="flex-wrap:wrap;gap:2px 12px;padding:12px 0"><span class="g"><span class="t">${MET[k].n}</span><span class="s">${pts === undefined ? '' : `${mf(k, v)}${MET[k].u ? ' ' + MET[k].u : ''}. `}${u ? usualText(k, u) : 'Learning your usual'}</span></span><span class="v">${pts === undefined ? `<b>${mu(k, v)}</b><span>${versus(v, u, MET[k].b)}</span>` : points(pts)}</span>${go_}<span style="flex:1 0 100%">${rng(v, u, MET[k].b)}</span></button>`;
 }
 const lastN = (d, n, k) => [...Array(n)].map((_, i) => { const x = addDays(d, i - n + 1); return { d: x, v: mv(k, x) }; });
-/** One sentence with what moved the score most. */
+/** One sentence with what moved the score most, in points. */
 function whyRecovery(r) {
-  const nm = { hrv: 'HRV', rhr: 'Resting heart rate', sleep: 'Sleep' }, p = r.parts.slice().sort((a, b) => b.w * Math.abs(b.z) - a.w * Math.abs(a.z))[0], v = k => mf(k, mv(k, day)), u = metrics().usual(p.k, day);
-  const only = r.parts.length === 1 ? `Only ${p.k === 'sleep' ? 'sleep' : p.k === 'hrv' ? 'HRV' : 'resting heart rate'} could be compared, so it is less reliable. ` : ''; if (only) return only;
-  if (Math.abs(p.z) < .8) return `${r.parts.map((x, i) => i && x.k !== 'hrv' ? nm[x.k].toLowerCase() : nm[x.k]).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${r.parts.length > 1 ? 'are' : 'is'} close to your usual.`;
-  return p.k === 'sleep' ? `Sleep ${p.z < 0 ? 'held it down' : 'helped'} the most.` : `${nm[p.k]} ${v(p.k)}${u ? `, against your usual ${mf(p.k, u.mean)},` : ''} ${p.z < 0 ? 'held it down' : 'helped'} the most.`;
+  const nm = { hrv: 'HRV', rhr: 'Resting heart rate', sleep: 'Sleep' }, p = r.parts.slice().sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts))[0], u = metrics().usual(p.key, day), pts = `${Math.abs(p.pts)} points`;
+  if (Math.abs(p.pts) < 5) return 'HRV, heart rate and sleep are all close to your usual.';
+  return p.k === 'sleep' ? `Sleep ${p.pts < 0 ? `took ${pts}` : `added ${pts}`}, more than anything else.` : `${nm[p.k]} ${mf(p.key, mv(p.key, day))}${u ? `, against your usual ${mf(p.key, u.mid)},` : ''} ${p.pts < 0 ? `took ${pts}` : `added ${pts}`}.`;
 }
 PAGES.recovery = () => {
-  const m = metrics(), r = m.recovery(day), ok = r && r.pct !== null, a = m.advice(day), s = m.sleep(day), resp = rangeRow('resp', day) + rangeRow('skin_temp', day);
-  return { title: 'Recovery', day: true, html: `<div class="big">${big(ok ? r.pct : '--', ok ? '%' : '', ok ? r.pct / 100 : 0, bandVar(r))}<p>${ok ? `<b>${BAND[r.band]} recovery</b>` : ''}${esc(ok ? (a.ill ? a.fix : whyRecovery(r)) : r ? nowText(r) : isToday() ? 'Last night is not here yet.' + pullTip() : 'No data from the watch for that morning.')}</p></div>
-  ${ok ? `<h2>What made it</h2><div class="list">${['hrv', 'rhr'].filter(k => r.parts.some(p => p.k === k)).map(k => rangeRow(k, day)).join('')}${s && r.parts.some(p => p.k === 'sleep') ? `<button class="row" data-a="go" data-p="sleep"><span class="g"><span class="t">Sleep performance</span><span class="s">${fmtH(s.h)} of ${fmtH(s.need.total)} needed</span></span><span class="v"><b>${s.pct}<small>%</small></b></span>${go_}</button>` : ''}</div>${resp ? `<h2>Also last night</h2><div class="list">${resp}</div>` : ''}` : ''}
+  const m = metrics(), r = m.recovery(day), ok = r && r.pct !== null, a = m.advice(day), s = m.sleep(day), P = ok ? Object.fromEntries(r.parts.map(p => [p.k, p])) : {}, V = m.vitals(day), more_ = ['resp', 'skin_temp', 'spo2'].map(k => rangeRow(k, day)).join('');
+  return { title: 'Recovery', day: true, html: `<div class="big">${big(ok ? r.pct : '--', ok ? '%' : '', ok ? r.pct / 100 : 0, bandVar(r))}<p>${ok ? `<b>${BAND[r.band]} recovery</b>` : ''}${esc(ok ? (a.warn || a.ill ? a.fix : whyRecovery(r)) : r ? (isToday() ? nowText(r) : thenText(r)) : isToday() ? 'Last night is not here yet.' + pullTip() : 'No data from the watch for that morning.')}</p></div>
+  ${ok ? `<h2>What made it</h2><div class="list"><div class="row"><span class="g"><span class="t">An ordinary morning of yours</span></span><span class="v"><b>60</b><span>points</span></span></div>${rangeRow(P.hrv.key, day, { pts: P.hrv.pts })}${rangeRow(P.rhr.key, day, { pts: P.rhr.pts })}<button class="row" data-a="go" data-p="sleep"><span class="g"><span class="t">Sleep performance</span><span class="s">${s.pct}%. ${fmtH(s.h)} of ${fmtH(s.need.total)} needed</span></span><span class="v">${points(P.sleep.pts)}</span>${go_}</button></div>${r.firm ? '' : `<p class="hint">Still learning your usual values: with ${FIRM} nights this figure is firm.</p>`}` : ''}
+  ${more_ ? `<h2>Also last night</h2><p class="sub">These do not count in the figure. They warn when several leave your range at once${V.known ? `: ${V.inside} of ${V.known} inside` : ''}.</p><div class="list">${more_}</div>` : ''}
   <h2>Last 14 days${more('trend', 'recovery', 'Trend')}</h2><div class="card">${bars(lastN(day, 14, 'recovery').map((p, i) => ({ l: String(+p.d.slice(8)), v: p.v, on: i === 13, col: bandVar(m.recovery(p.d)), tip: `<b>${p.v === null ? '--' : p.v + '%'}</b><br>${longDay(p.d)}` })), { max: 100, label: 'Recovery, last 14 days', fmt: v => Math.round(v) })}<div class="lg"><span><i style="background:var(--hi)"></i>High, 67 or more</span><span><i style="background:var(--mid)"></i>Medium, 34 to 66</span><span><i style="background:var(--lo)"></i>Low</span></div></div>
-  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>HRV (60%) and resting heart rate (25%) are compared with your own last 30 days, and sleep (15%) with a good night. Breathing and skin temperature do not count, they only warn of illness. An ordinary day for you gives about 60%. WHOOP keeps its formula private; this one uses the same inputs and colours, with your Garmin data, so the figure will not be identical.</p></details></div>` };
+  <div class="list"><button class="row" data-a="go" data-p="patterns"><span class="g"><span class="t">Your patterns</span><span class="s">What goes with your good and bad mornings</span></span>${go_}</button></div>
+  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>HRV (60%) and heart rate (25%) are compared with the middle of your last 30 nights and with how much you usually move around it, and sleep (15%) with a good night. An ordinary morning for you is 60, and each of the three adds or takes points. Without one of them there is no figure. Days you noted as ill are left out of your usual.</p><p>Once shown, the figure of a morning stays as it is. WHOOP keeps its formula private; this one uses the same inputs and colours, with your Garmin data, so the figure will not be identical.</p></details></div>` };
 };
 PAGES.strain = () => {
   const m = metrics(), st = m.strain(day), tg = m.strainTarget(day), L = m.dayLoad(day), acts = m.actsOn(day), z = m.zones(day, day), zt = z.reduce((a, b) => a + b, 0), row = DB.days[day] || {}, hr = series(row.hr_line);
-  const word = st === null ? '' : st < 10 ? 'Light' : st < 14 ? 'Moderate' : st < 18 ? 'High' : 'All out';
-  const marks = acts.filter(a => a.start && n0(a.min)).map(a => { const h = +a.start.slice(0, 2) + +a.start.slice(3, 5) / 60; return { from: h, to: Math.min(24, h + a.min / 60), col: 'var(--strain)' }; });
-  return { title: 'Strain', day: true, html: `<div class="big">${big(st === null ? '--' : N(st, 1), '', st ? st / 21 : 0, 'var(--strain)', tg ? [tg.lo / 21, tg.hi / 21] : null)}<p>${st === null ? (isToday() ? 'Nothing from the watch yet today.' + pullTip() : 'No activity from the watch that day.') : `<b>${word} strain</b>`}${tg ? `Target ${tg.lo} to ${tg.hi}, ${{ plan: 'from today\'s plan', rest: 'a rest day', low: 'held back by a low recovery', recovery: 'from your recovery' }[tg.why]}.` : ''}</p></div>
-  <h2>What made it</h2><div class="list">${acts.map(a => actRow(a)).join('')}${L.life > 0 ? `<div class="row"><span class="chip">${ico('walk')}${N(m.toStrain(L.life), 1)}</span><span class="g"><span class="t">Rest of the day</span><span class="s">${row.steps ? `${N(row.steps)} steps` : 'Movement outside training'}</span></span></div>` : ''}${!acts.length && !(L.life > 0) ? '<p class="empty">Nothing recorded</p>' : ''}</div>
-  ${hr.length > 8 ? `<h2>Heart rate</h2><div class="card">${dayLine(hr, { label: 'Heart rate through the day', marks })}</div>` : ''}
+  const ds = m.dayState(day), word = st === null ? '' : st < 10 ? 'Light' : st < 14 ? 'Moderate' : st < 18 ? 'High' : 'All out';
+  const marks = acts.filter(a => a.start && n0(a.min)).map(a => { const h = +a.start.slice(0, 2) + +a.start.slice(3, 5) / 60; return { from: h, to: Math.min(24, h + a.min / 60), col: 'var(--strain)' }; }), hl = hr.length > 8 ? dayLine(hr, { label: 'Heart rate through the day', marks }) : '';
+  return { title: 'Strain', day: true, html: `<div class="big">${big(st === null ? '--' : N(st, 1), '', st ? st / 21 : 0, 'var(--strain)', tg ? [tg.lo / 21, tg.hi / 21] : null)}<p>${st === null ? (isToday() ? 'Nothing from the watch yet today.' + pullTip() : L.known ? 'There is too little from the watch that day to give a strain.' : 'No activity from the watch that day.') : `<b>${word} strain${isToday() && !judged() ? ' so far' : ''}</b>`}${tg ? `Target ${tg.lo ? `${tg.lo} to ${tg.hi}` : `under ${tg.hi}`}, ${{ plan: tg.tight ? 'from the plan of the day, though a low recovery takes less' : 'from the plan of the day', rest: 'a rest day in the plan', recovery: 'from your recovery', signs: 'because your body asks for an easy day'}[tg.why]}.` : ''}${isToday() && st !== null && readAt() ? ` ${readAt()}` : ''}</p></div>
+  ${ds && (judged() || ds === 'over') ? `<div class="card"><div class="ct" style="margin:0"><b>${STATEN[ds]}</b></div><p class="hint" style="margin-top:2px">${stateText(ds, tg, st)}</p></div>` : ''}
+  <h2>What made it</h2><div class="list">${acts.map(a => actRow(a)).join('')}${L.life > 0 ? `<div class="row"><span class="chip">${ico('walk')}${N(m.toStrain(L.life), 1)}</span><span class="g"><span class="t">Everyday movement</span><span class="s">${facts([row.steps ? `${N(row.steps)} steps` : 'Movement outside training', L.heart > L.life - .5 && L.heart > 0 ? 'from your heart rate' : 'from the calories you moved'])}</span></span></div>` : ''}${!acts.length && !(L.life > 0) ? '<p class="empty">Nothing recorded</p>' : ''}</div>
+  ${hl ? `<h2>Heart rate</h2><div class="card">${hl}</div>` : ''}
   ${zt ? `<h2>Heart rate zones</h2><div class="card">${zoneTable(z)}</div>` : ''}
   <h2>Last 14 days${more('trend', 'strain', 'Trend')}</h2><div class="card">${bars(lastN(day, 14, 'strain').map((p, i) => ({ l: String(+p.d.slice(8)), v: p.v, on: i === 13, tip: `<b>${p.v === null ? '--' : N(p.v, 1)}</b><br>${longDay(p.d)}` })), { max: 21, label: 'Strain, last 14 days', fmt: v => N(v, 1) })}</div>
-  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>It adds the training load of your activities (Garmin's, or time and heart rate when there is none) and a little of the rest of the day, and puts it on WHOOP's scale from 0 to 21. Each point costs more than the one before: an easy hour ends around 9, a 10 km race around 12, a half marathon around 16 and a marathon at 19 or more.</p></details></div>` };
+  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>It adds the training load of your activities (Garmin's, or time and heart rate when there is none) and the rest of the day: what your heart worked over 30% of its reserve, or what you moved about, whichever is more. It goes on WHOOP's scale from 0 to 21. Each point costs more than the one before: an easy hour ends around 9, a 10 km race around 12, a half marathon around 16 and a marathon at 19 or more.</p><p>The target is 14 to 17 after a high recovery, 10 to 13 after a medium one and under 9 after a low one, or when a warning asks for an easy day. If your race plan has a session, the session sets it.</p></details></div>` };
 };
 const ZC = ['color-mix(in srgb,var(--muted) 75%,var(--card))', 'color-mix(in srgb,var(--strain) 62%,var(--card))', 'color-mix(in srgb,var(--strain) 80%,var(--card))', 'var(--strain)', 'var(--lo)'];
 function zoneTable(z) { const t = z.reduce((a, b) => a + b, 0), nm = ['Zone 1, warm-up', 'Zone 2, easy', 'Zone 3, aerobic', 'Zone 4, threshold', 'Zone 5, maximum']; return parts(z.map((v, i) => ({ n: nm[i], v, col: ZC[i], t: fmtMin(v) })).reverse(), t); }
 PAGES.sleep = () => {
   const m = metrics(), s = m.sleep(day), r = DB.days[day] || {}, H = k => n0(r[k]);
   const st = [{ n: 'Deep', v: H('deep_h'), col: 'var(--sleep3)' }, { n: 'REM', v: H('rem_h'), col: 'var(--sleep2)' }, { n: 'Light', v: H('light_h'), col: 'var(--sleep)' }, { n: 'Awake', v: H('awake_h'), col: 'var(--sleep4)' }], tt = st.reduce((a, x) => a + x.v, 0);
-  const nd = s && s.need, low = s && { hours: 'You slept less than you needed.', consistency: 'Your hours were far from your usual ones.', efficiency: 'You spent a good part of the night awake.', stress: 'Your body stayed tense while you slept.' }[s.worst];
+  const nd = s && s.need, low = s && { hours: 'You slept less than you needed.', consistency: 'You slept at different hours from the nights before.', efficiency: 'You spent a good part of the night awake.', stress: 'Your body stayed tense while you slept.' }[s.worst];
   return { title: 'Sleep', day: true, html: `<div class="big">${big(s ? s.pct : '--', s ? '%' : '', s ? s.pct / 100 : 0, 'var(--sleep)')}<p>${s ? `<b>${fmtH(s.h)} asleep</b>${s.pct >= 85 ? 'A good night for what your body needed.' : low}` : 'No sleep from the watch for this night.'}</p></div>
-  ${s ? `<h2>What made it</h2><div class="card meters">${[['Hours against need', s.hours, `${fmtH(s.h)} of ${fmtH(nd.total)}`], ['Consistency', s.consistency, r.bed && r.wake ? `${r.bed} to ${r.wake}` : ''], ['Efficiency', s.efficiency, H('awake_h') ? `${fmtMin(H('awake_h') * 60)} awake` : ''], ['Calm', s.calm, 'low stress while asleep']].filter(x => x[1] !== null).map(([n, v, t]) => `<span class="m"><span>${n} <span class="muted">${t}</span></span><b>${v}%</b><span class="meter"><i style="width:${clamp(v, 0, 100)}%;background:var(--sleep)"></i></span></span>`).join('')}</div>` : ''}
-  ${tt ? `<h2>Stages</h2><div class="card">${parts(st.map(x => ({ ...x, t: fmtH(x.v) })), tt)}</div><div class="list">${rangeRow('deep_h', day)}${rangeRow('rem_h', day)}</div>` : ''}
-  ${s ? `<h2>Sleep needed</h2><div class="card"><div class="leg" style="--x:1">${[['Your base', nd.base], ['For yesterday\'s strain', nd.extra], ['For the hours you owe', nd.debt]].map(([n, v]) => `<div style="grid-template-columns:1fr auto"><span>${n}</span><b>${v === nd.base ? fmtH(v) : '+' + Math.round(v * 60) + ' min'}</b></div>`).join('')}<div style="grid-template-columns:1fr auto"><span>Total</span><b>${fmtH(nd.total)}</b></div></div></div>` : ''}
+  ${s ? `<h2>What made it</h2><div class="card meters">${[['Hours against need', s.hours, `${fmtH(s.h)} of ${fmtH(nd.total)}`], ['Consistency', s.consistency, r.bed && r.wake ? `${r.bed} to ${r.wake}` : ''], ['Efficiency', s.efficiency, H('awake_h') ? `${fmtMin(H('awake_h') * 60)} awake${has(r.wakes) ? `, ${plural(+r.wakes, 'time')}` : ''}` : ''], ['Calm', s.calm, 'low stress while asleep']].filter(x => x[1] !== null).map(([n, v, t]) => `<span class="m"><span>${n} <span class="muted">${t}</span></span><b>${v}%</b><span class="meter"><i style="width:${clamp(v, 0, 100)}%;background:var(--sleep)"></i></span></span>`).join('')}</div>` : ''}
+  ${tt ? `<h2>Stages</h2><div class="card">${parts(st.map(x => ({ ...x, t: x.v < 1 ? fmtMin(x.v * 60) : fmtH(x.v) })), tt)}</div><div class="list">${rangeRow('deep_h', day)}${rangeRow('rem_h', day)}${rangeRow('hr_sleep', day)}</div>` : ''}
+  ${s ? `<h2>Sleep needed</h2><div class="card"><div class="leg" style="--x:1">${[['Your base', nd.base], ['For the strain of the day before', nd.extra], ['For the sleep you owe', nd.debt], ['Less the nap', -nd.nap]].filter((x, i) => i < 3 || x[1]).map(([n, v], i) => `<div style="grid-template-columns:1fr auto"><span>${n}</span><b>${i ? `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 60)} min` : fmtH(v)}</b></div>`).join('')}<div style="grid-template-columns:1fr auto"><span>Total</span><b>${fmtH(nd.total)}</b></div></div></div>` : ''}
   ${tonightCard()}
   <h2>Last 14 nights${more('trend', 'sleep_h', 'Trend')}</h2><div class="card">${bars(lastN(day, 14, 'sleep_h').map((p, i) => ({ l: String(+p.d.slice(8)), v: p.v, on: i === 13, col: 'var(--sleep)', tip: `<b>${p.v === null ? '--' : fmtH(p.v)}</b><br>${longDay(p.d)}` })), { max: 10, ref: { v: +setting('sleep_target') }, label: 'Hours of sleep, last 14 nights', fmt: v => fmtH(v) })}<div class="lg"><span><i class="ln"></i>Your base, ${fmtH(+setting('sleep_target'))}</span></div></div>
-  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>Hours against what you needed weigh 70%. Consistency, efficiency and low stress weigh 10% each. What you need is your base, plus up to 33 min for yesterday's strain and up to 45 min for the hours you owe from the last three nights.</p></details></div>` };
+  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>Hours against what you needed weigh 70%. Consistency, efficiency and low stress weigh 10% each. What you need is your base, plus what the strain of the day before asks for (12 min after a 10, half an hour after a 14, 50 min after a 17), plus half of what you were short of the night before (two hours at most), less the nap.</p><p>Consistency is how much of the night you share with each of the four nights before. The time to be in bed counts the part of the night you are usually awake and the minutes you take to fall asleep, which you can change in Settings.</p></details></div>` };
 };
 
 /* one measure through time */
@@ -1208,20 +1522,34 @@ PAGES.week = () => {
 
 /* ------------------------------------------------------------------ Health: monitor, stress, body, habits */
 const MONITOR = ['hrv', 'rhr', 'resp', 'spo2', 'skin_temp'];
+/** What the five vitals of a night say, in one sentence. */
+function vitalsText(V) {
+  const m = metrics(), out = V.list.filter(x => x.out).map(x => MET[x.k].s || MET[x.k].n).join(', ').replace(/, ([^,]*)$/, ' and $1'), n = V.list.filter(x => x.out).length, one = V.list.find(x => x.out);
+  if (isToday() && (m.ill(day) || V.flag)) return m.advice(day).fix;
+  return !V.known ? `Learning your usual values. It takes ${ENOUGH} nights.` : V.flag ? `${out} outside your usual range at once.` : n === 1 ? `${out} outside your usual range.${!one.bad || !/^(hrv|rhr)$/.test(one.k) ? ' One alone is seldom a sign of anything.' : ((m.recovery(day) || {}).parts || []).some(p => p.key === one.k) ? ' Your recovery already counts it.' : ''}` : n ? `${out} outside your usual range.` : `${V.inside} of ${V.known} within your usual range.`;
+}
+const STC = ['var(--sleep3)', 'var(--sleep)', 'var(--mid)', 'var(--lo)'];
+/** Minutes at each level of stress, as one bar, with how it compares with your usual. */
+function stressBar(x, key, title) {
+  if (!x) return ''; const u = counts('tense', day) || key === 'tense_sleep' ? usualOf(key, day) : null, d = u ? Math.round(x.tense - u.mid * 60) : 0, rows = [['Rest', x.rest], ['Low', x.low], ['Medium', x.medium], ['High', x.high]].map(([n, v], i) => ({ n, v, col: STC[i], t: fmtMin(v) }));
+  return `<div class="cap2"><span>${title}</span></div><p class="hint" style="margin-top:0">${x.tense < 1 ? 'No time' : fmtMin(x.tense)} in medium or high stress${u ? Math.abs(d) < 10 ? ', as usual' : `, ${fmtMin(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than usual` : ''}.${x.sport ? ` Sport, ${fmtMin(x.sport)}, is apart.` : ''}</p>${parts(rows, x.seen)}`;
+}
 PAGES.health = () => {
-  const m = metrics(), rows = MONITOR.map(k => rangeRow(k, day)).filter(Boolean), out = MONITOR.filter(k => { const v = mv(k, day), u = usualOf(k, day); return v !== null && u && (v > u.hi || v < u.lo); });
-  const r = DB.days[day] || {}, sl = series(r.stress_line).map(v => v === null ? null : v * .03), st = mv('stress', day), vo = lastOf('vo2', day, 120), bb = [r.bb_high, r.bb_low];
-  const w = lastOf('weight', day, 400), f = lastOf('fat', day, 400), wa = lastOf('waist', day, 400), im = m.impact(journalAnswers(), setting('habits'), today()).filter(x => x.diff !== null).sort((a, b) => a.diff - b.diff);
-  const evo = ['weight', 'fat'].map(k => [k, yearOf(k)]).filter(x => x[1].length > 1);
+  const m = metrics(), V = m.vitals(day), rows = V.list.map(x => rangeRow(x.k, day, { u: x.u })), P = patterns(), t = P.trend(day), ep = P.atPace(day), bs = P.bySleep(day), we = P.weekend(day);
+  const r = DB.days[day] || {}, sl = series(r.stress_line).map(v => v === null ? null : v * .03), st = mv('stress', day), sx = m.stress(day) || {}, vo = lastOf('vo2', day, 120), bb = [r.bb_high, r.bb_low];
+  const w = lastOf('weight', day, 400), f = lastOf('fat', day, 400), wa = lastOf('waist', day, 400), evo = ['weight', 'fat'].map(k => [k, yearOf(k)]).filter(x => x[1].length > 1), hs = P.insights(day).filter(h => h.pts !== null).slice(0, 3);
+  const pat = [t && ['HRV, last two weeks', t.state === 'same' ? 'Steady' : t.state === 'up' ? 'Rising' : 'Falling', `${signed(t.change)}<small>%</small>`], ep && ['Heart rate at your easy pace', ep.clear ? 'Against the two months before' : 'No clear change in two weeks', ep.clear ? `${signed(Math.round(ep.b))}<small>bpm</small>` : ''], bs && ['Nights with an hour more sleep', bs.clear ? 'Recovery the morning after' : 'No clear link with your recovery', bs.clear ? `${signed(Math.round(bs.b))}<small>points</small>` : ''], we && ['Weekend mornings', we.clear ? 'Recovery against the other days' : 'No clear difference in recovery', we.clear ? `${signed(Math.round(we.b))}<small>points</small>` : '']].filter(Boolean);
   return { day: true, html: `<h2 style="margin-top:10px">Health monitor</h2>
-  ${rows.length ? `<p class="sub">${m.sick(day) && isToday() ? esc(m.advice(day).fix) : MONITOR.some(k => mv(k, day) !== null && !usualOf(k, day)) ? 'Learning your usual values. It takes 7 nights.' : out.length ? `${out.map(k => MET[k].s || MET[k].n).join(' and ')} outside your usual range.` : rows.length < 3 ? 'Within your usual range, with few values from last night.' : 'Everything within your usual range.'}</p><div class="list">${rows.join('')}</div>` : `<div class="card empty">No values from last night${isToday() ? ' yet' : ''}.</div>`}
+  ${rows.length ? `<p class="sub">${esc(vitalsText(V))}</p><div class="list">${rows.join('')}</div>` : `<div class="card empty">No values from ${isToday() ? 'last night yet' : 'that night'}.</div>`}
   <h2>Stress monitor${more('trend', 'stress', 'Trend')}</h2>
-  <div class="card">${st !== null ? `<div class="ct"><span><b class="num" style="font-size:22px">${N(st, 1)}</b> of 3, day average</span><span>${st < 1 ? 'Low' : st < 2 ? 'Medium' : 'High'}</span></div>` : ''}${sl.length > 8 ? dayLine(sl, { zones: [0, 1, 2, 3], max: 3, fmt: v => N(v, v % 1 ? 1 : 0), label: 'Stress through the day, 0 to 3' }) : st === null ? `<p class="empty">${isToday() ? 'No stress data yet today' : 'No stress data that day'}</p>` : ''}${n0(bb[0]) ? `<div class="kp" style="margin-top:14px"><div><b>${bb[0]}</b><span>highest body battery</span></div><div><b>${bb[1]}</b><span>lowest</span></div></div>` : ''}</div>
+  <div class="card">${st !== null ? `<div class="ct"><span><b class="num" style="font-size:22px">${N(st, 1)}</b> of 3, day average</span><span>${stressWord(st)}</span></div>` : ''}${sl.length > 8 ? dayLine(sl, { zones: [0, 1, 2, 3], max: 3, fmt: v => N(v, v % 1 ? 1 : 0), label: 'Stress through the day, 0 to 3' }) : st === null && !sx.wake && !sx.asleep ? `<p class="empty">${isToday() ? 'No stress data yet today' : 'No stress data that day'}</p>` : ''}${stressBar(sx.wake, 'tense', isToday() ? 'Awake, so far' : 'Awake')}${stressBar(sx.asleep, 'tense_sleep', 'Asleep')}${n0(bb[0]) ? `<div class="cap2"><span>Body battery</span></div><div class="kp"><div><b>${bb[0]}</b><span>highest</span></div><div><b>${bb[1]}</b><span>lowest</span></div></div>` : ''}</div>
+  <h2>Patterns${more('patterns')}</h2>
+  ${pat.length ? `<div class="list">${pat.map(([n, sub, v]) => `<button class="row" data-a="go" data-p="patterns"><span class="g"><span class="t">${n}</span><span class="s">${sub}</span></span><span class="v"><b>${v}</b></span>${go_}</button>`).join('')}</div>` : '<div class="card empty">With two months of nights, what goes with your good and bad mornings will be here.</div>'}
+  <h2>Habits${more('habits')}</h2>
+  ${hs.length ? `<div class="list">${hs.map(habitRow).join('')}</div>` : `<div class="card empty">Three taps every morning on Home. With 5 days of each answer you will start to see here how each habit goes with your recovery.<br><button class="btn" data-a="sheet" data-s="journal">Open the journal</button></div>`}
   <h2>Body<button class="more" data-a="sheet" data-s="body">Add weight</button></h2>
   ${evo.length ? `<p class="sub">The last twelve months. The line is the 14‑day average.</p><div class="duo">${evo.map(([k, xs]) => bodyTile(k, xs, evo.length < 2)).join('')}</div>` : ''}<div class="list">${[['weight', w], ['fat', f], ['waist', wa], ['vo2', vo]].filter(([k]) => !evo.some(x => x[0] === k)).map(([k, l]) => `<button class="row" data-a="go" data-p="trend" data-v="${k}"><span class="g t">${MET[k].n}</span><span class="v">${l ? `<b>${mu(k, l.v)}</b><span>${dayName(l.d)}</span>` : '<span>No data</span>'}</span>${go_}</button>`).join('')}</div>
-  <h2>Habits<button class="more" data-a="sheet" data-s="journal">Open journal</button></h2>
-  ${im.length ? `<p class="sub">Your average recovery the morning after, with the habit and without it.</p><div class="list">${im.map(x => `<div class="row"><span class="g"><span class="t">${esc(x.name)}</span><span class="s">${x.yes} days with, ${x.no} without${x.clear ? '' : '. No clear difference yet'}</span></span><span class="v"><b class="${!x.clear ? 'muted' : x.diff > 0 ? 'gd' : 'bd'}">${x.diff > 0 ? '+' : x.diff < 0 ? '−' : ''}${Math.abs(x.diff)}<small>%</small></b></span></div>`).join('')}</div><p class="hint">It shows what goes together, not the cause.</p>` : `<div class="card empty">Answer the journal for a few weeks. With 5 days of each answer you will see here how each habit goes with your recovery.</div>`}
-  <h2>Reports</h2><div class="list">${[['journal', '', 'Journal entries'], ['week', '', 'Week in review'], ['trend', 'recovery', 'Recovery trend'], ['trend', 'sleep_h', 'Sleep trend'], ['trend', 'strain', 'Strain trend']].map(([p, v, t]) => `<button class="row" data-a="go" data-p="${p}" data-v="${v}"><span class="g t">${t}</span>${go_}</button>`).join('')}</div>` };
+  <h2>Reports</h2><div class="list">${[['month', '', 'Month in review'], ['week', '', 'Week in review'], ['journal', '', 'Journal entries'], ['trend', 'recovery', 'Recovery trend'], ['trend', 'sleep_h', 'Sleep trend'], ['trend', 'strain', 'Strain trend']].map(([p, v, t]) => `<button class="row" data-a="go" data-p="${p}" data-v="${v}"><span class="g t">${t}</span>${go_}</button>`).join('')}</div>` };
 };
 /** The readings of a body measure in the last twelve calendar months, this one included. */
 function yearOf(k) { let a = day.slice(0, 8) + '01'; for (let i = 0; i < 11; i++) a = addDays(a, -1).slice(0, 8) + '01'; const xs = []; for (let d = a; d <= day; d = addDays(d, 1)) { const v = mv(k, d); if (v !== null) xs.push({ d, v }); } return xs; }
@@ -1234,41 +1562,182 @@ function bodyTile(k, xs, alone) {
 function journalAnswers() { const o = {}; for (const r of live('journal')) { try { o[r.id] = JSON.parse(r.answers || '{}'); } catch { o[r.id] = {}; } } return o; }
 
 /* weight, fat, waist */
-SHEETS.body = () => { const b = DB.body[day] || {}, l = k => { const x = lastOf(k, day, 400); return x ? N1(x.v) : ''; };
+let bw = {};          // the measures as the form showed them
+SHEETS.body = () => { const b = DB.body[day] || {}, l = k => { const x = lastOf(k, day, 400); return x ? N1(x.v) : ''; }; bw = { ...b };
   return { title: `Body, ${dayName(day).toLowerCase().replace(/^\w/, c => c.toUpperCase())}`, html: `<div class="three">${field('b_w', 'Weight, kg', b.weight, `${NUM} placeholder="${l('weight')}"`)}${field('b_f', 'Fat, %', b.fat, `${NUM} placeholder="${l('fat')}"`)}${field('b_c', 'Waist, cm', b.waist, `${NUM} placeholder="${l('waist')}"`)}</div>`,
     foot: `${b.id && b.deleted !== '1' ? `<button class="btn bad" data-a="delbody">Delete</button>` : ''}<button class="btn" data-a="savebody">Save</button>` }; };
 ACT.savebody = () => { const v = { weight: numText($('#b_w').value), fat: numText($('#b_f').value), waist: numText($('#b_c').value) }; if (!v.weight && !v.fat && !v.waist) return toast('Write at least one value');
   if (v.weight && (+v.weight < 30 || +v.weight > 250)) { $('#b_w').setAttribute('aria-invalid', 'true'); return toast('Check the weight'); }
   if (v.fat && (+v.fat < 2 || +v.fat > 75)) { $('#b_f').setAttribute('aria-invalid', 'true'); return toast('Check the fat'); }
-  put('body', { id: day, ...v, deleted: '' }); closeSheet(); render(true); toast('Saved'); };
+  for (const k in v) if (v[k] === numText(bw[k])) delete v[k];                 // only what you changed: a sync may have brought the rest meanwhile
+  const row = DB.body[day]; if (Object.keys(v).length || (row && row.deleted === '1')) put('body', { id: day, ...v, deleted: '' }); closeSheet(); render(true); toast('Saved'); };
 ACT.delbody = () => { closeSheet(); removeRow('body', day, 'Measures'); render(true); };
 
 /* journal */
 const FEEL = ['', 'Very bad', 'Bad', 'Normal', 'Good', 'Very good'];
-function journalLine(j) { let a = {}; try { a = JSON.parse(j.answers || '{}'); } catch {} const yes = setting('habits').filter(h => a[h.id] === 1).map(h => h.name); return esc([n0(j.feel) ? FEEL[+j.feel] : '', j.pain ? `Pain: ${j.pain}` : '', yes.join(', '), j.text ? cutAt(j.text, 90) : ''].filter(Boolean).join(' · ')) || 'Answered'; }
+const wrote = j => !!(j.feel || j.pain || j.text || (j.answers && j.answers !== '{}'));
+function journalLine(j) { let a = {}; try { a = JSON.parse(j.answers || '{}'); } catch {} const yes = habitList().filter(h => a[h.id] === 1).map(h => h.name); return esc([n0(j.feel) ? FEEL[+j.feel] : '', j.pain ? `Pain: ${j.pain}` : '', yes.join(', '), j.text ? cutAt(j.text, 90) : ''].filter(Boolean).join(' · ')) || 'Answered'; }
 const cutAt = (t, n) => { t = String(t).replace(/\s+/g, ' ').trim(); return t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n) > n / 2 ? t.lastIndexOf(' ', n) : n) + '…'; };
 /** Every entry, newest first. */
-PAGES.journal = () => { const A = journalAnswers(), xs = live('journal').filter(j => j.text || j.feel || j.pain || /1/.test(j.answers || '')).sort((a, b) => b.id.localeCompare(a.id)); return { title: 'Journal', html: xs.map(j => { const yes = setting('habits').filter(h => (A[j.id] || {})[h.id] === 1).map(h => h.name); return `<h2>${longDay(j.id)}<button class="more" data-a="editday" data-v="${j.id}">Edit</button></h2><div class="card jn">${n0(j.feel) || yes.length || j.pain ? `<p class="small muted">${esc([n0(j.feel) ? FEEL[+j.feel] : '', j.pain ? `Pain: ${j.pain}` : '', yes.join(', ')].filter(Boolean).join(' · '))}</p>` : ''}${j.text ? (j.text.length > 320 ? `<details><summary><span>${esc(cutAt(j.text, 140))}</span>${ico('right')}</summary><p class="tx">${esc(j.text)}</p></details>` : `<p class="tx">${esc(j.text)}</p>`) : ''}</div>`; }).join('') || '<p class="empty">What you write will be here</p>' }; };
-ACT.editday = d => { day = d.v; openSheet('journal'); };
+PAGES.journal = () => { const A = journalAnswers(), xs = live('journal').filter(j => j.text || j.feel || n0(j.morning) || j.pain || /1/.test(j.answers || '')).sort((a, b) => b.id.localeCompare(a.id)); return { title: 'Journal', html: xs.map(j => { const yes = habitList().filter(h => (A[j.id] || {})[h.id] === 1).map(h => h.name); return `<h2>${longDay(j.id)}<button class="more" data-a="editday" data-v="${j.id}">Edit</button></h2><div class="card jn">${n0(j.feel) || n0(j.morning) || yes.length || j.pain ? `<p class="small muted">${esc([n0(j.morning) ? `Woke up: ${FEEL[+j.morning].toLowerCase()}` : '', n0(j.feel) ? `Day: ${FEEL[+j.feel].toLowerCase()}` : '', j.pain ? `Pain: ${j.pain}` : '', yes.join(', ')].filter(Boolean).join(' · '))}</p>` : ''}${j.text ? (j.text.length > 320 ? `<details><summary><span>${esc(cutAt(j.text, 140))}</span>${ico('right')}</summary><p class="tx">${esc(j.text)}</p></details>` : `<p class="tx">${esc(j.text)}</p>`) : ''}</div>`; }).join('') || '<p class="empty">What you write will be here</p>' }; };
+ACT.editday = d => { dayWas = day; day = d.v; openSheet('journal'); };
 let jr = null;
+/** Five steps from very bad to very good. */
+const feelRow = (a, v, label) => `<div class="feel" role="group" aria-label="${label}">${[1, 2, 3, 4, 5].map(i => `<button class="${+v === i ? 'on' : ''}" aria-pressed="${+v === i}" aria-label="${FEEL[i]}" data-a="${a}" data-v="${i}">${i}</button>`).join('')}</div>`;
+const feelEnds = '<p class="hint" style="display:flex;justify-content:space-between;margin-top:6px"><span>Very bad</span><span>Very good</span></p>';
+/** One habit: yes, no, or nothing. What was not answered is never saved as a no. */
+const yesNo = (a, h, v) => `<div class="row"><span class="g t">${esc(h.name)}</span><span class="yn" role="group" aria-label="${esc(h.name)}">${[[1, 'Yes'], [0, 'No']].map(([x, t]) => `<button class="${v === x ? 'on' : ''}" aria-pressed="${v === x}" data-a="${a}" data-v="${esc(h.id)}" data-n="${x}">${t}</button>`).join('')}</span></div>`;
 SHEETS.journal = () => {
-  const j = DB.journal[day] || {}; if (!jr || jr.day !== day) { let a = {}; try { a = JSON.parse(j.answers || '{}'); } catch {} jr = { day, a, feel: j.feel || '' }; }
-  return { title: `Journal, ${dayName(day)}`, html: `<span class="f">How did your body feel?</span><div class="feel" role="group">${[1, 2, 3, 4, 5].map(i => `<button class="${+jr.feel === i ? 'on' : ''}" aria-pressed="${+jr.feel === i}" aria-label="${FEEL[i]}" data-a="feel" data-v="${i}">${i}</button>`).join('')}</div><p class="hint" style="display:flex;justify-content:space-between;margin-top:6px"><span>Very bad</span><span>Very good</span></p>
-  <span class="f">Tap what happened</span><div class="pills" role="group">${setting('habits').map(h => `<button class="pill ${jr.a[h.id] === 1 ? 'on' : ''}" aria-pressed="${jr.a[h.id] === 1}" data-a="habit" data-v="${h.id}">${jr.a[h.id] === 1 ? ico('check') : ''}${esc(h.name)}</button>`).join('')}<button class="pill ghost" data-a="tohabits">${ico('edit')}Change the list</button></div><p class="hint">What you leave untouched is saved as no.</p>
+  const j = DB.journal[day] || {}; if (!jr || jr.day !== day) { let a = {}; try { a = JSON.parse(j.answers || '{}'); } catch {} jr = { day, a, feel: j.feel || '', morning: j.morning || '', was: { ...j }, a0: { ...a } }; }
+  return { title: `Journal, ${dayName(day)}`, html: `<span class="f">How did you feel in the day?</span>${feelRow('feel', jr.feel, 'How you felt in the day')}${feelEnds}
+  <span class="f">What happened<button class="more" style="float:right;color:inherit" data-a="tohabits">Change the list</button></span><div class="list">${habitList().map(h => yesNo('habit', h, jr.a[h.id])).join('')}</div><p class="hint">Leave out what you do not know. Only what you answer counts.</p>
+  <span class="f">How did you wake up that morning?</span>${feelRow('woke', jr.morning, 'How you woke up')}
   ${field('j_p', 'Pain or discomfort', jr.pain ?? j.pain, 'placeholder="Knee, 2 out of 10" data-free')}<label class="f" for="j_t">Notes</label><textarea id="j_t">${esc(jr.text ?? j.text ?? '')}</textarea>`, foot: `<button class="btn" data-a="savejournal">Save</button>` };
 };
 ACT.tohabits = () => { keepJ(); openSheet('habits'); };
 const keepJ = () => { if ($('#j_p')) { jr.pain = $('#j_p').value; jr.text = $('#j_t').value; } };
 ACT.feel = d => { keepJ(); jr.feel = +jr.feel === +d.v ? '' : d.v; refreshSheet(); };
-ACT.habit = d => { keepJ(); jr.a[d.v] = jr.a[d.v] === 1 ? 0 : 1; refreshSheet(); };
-ACT.savejournal = () => { keepJ(); if (jr.feel || Object.keys(jr.a).length) for (const h of setting('habits')) if (jr.a[h.id] !== 1) jr.a[h.id] = 0; put('journal', { id: day, answers: JSON.stringify(jr.a), feel: String(jr.feel || ''), pain: jr.pain.trim(), text: jr.text.trim(), deleted: '' }); jr = null; closeSheet(); render(true); toast('Saved'); };
-SHEETS.habits = () => ({ title: 'Habits to follow', html: `<div class="list">${setting('habits').map(h => `<div class="row"><span class="g t">${esc(h.name)}</span><button class="ib" data-a="delhabit" data-v="${h.id}" aria-label="Remove ${esc(h.name)}">${ico('trash')}</button></div>`).join('')}</div>${field('h_n', 'New habit', '', 'placeholder="Creatine, sauna, nap…"')}`, foot: `<button class="btn sec" data-a="sheet" data-s="journal">Back</button><button class="btn" data-a="addhabit">Add</button>` });
-ACT.addhabit = () => { const n = $('#h_n').value.trim(); if (!n) return; const id = n.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24) || newId(); if (setting('habits').some(h => h.id === id)) return toast('It is already there'); setSetting('habits', [...setting('habits'), { id, name: n }]); refreshSheet(); };
-ACT.delhabit = d => { const old = setting('habits'); setSetting('habits', old.filter(h => h.id !== d.v)); refreshSheet(); toast('Removed', 'Undo', () => { setSetting('habits', old); if (sheetOn() && shName === 'habits') refreshSheet(); }); };
+ACT.woke = d => { keepJ(); jr.morning = +jr.morning === +d.v ? '' : d.v; refreshSheet(); };
+const answer = (a, id, x) => { if (a[id] === x) delete a[id]; else a[id] = x; return a; };
+ACT.habit = d => { keepJ(); answer(jr.a, d.v, +d.n); refreshSheet(); };
+ACT.savejournal = () => { keepJ(); const v = { feel: String(jr.feel || ''), morning: String(jr.morning || ''), pain: jr.pain.trim(), text: jr.text.trim() }, a = answersOf(day); for (const k in v) if (v[k] === String(jr.was[k] ?? '').trim()) delete v[k];      // only what you changed: a sync may have brought the rest meanwhile
+  for (const h of new Set([...Object.keys(jr.a), ...Object.keys(jr.a0)])) if (jr.a[h] !== jr.a0[h]) { if (jr.a[h] === undefined) delete a[h]; else a[h] = jr.a[h]; }
+  const row = DB.journal[day]; if (Object.keys(v).length || JSON.stringify(a) !== JSON.stringify(answersOf(day)) || (row && row.deleted === '1')) put('journal', { id: day, ...v, answers: JSON.stringify(a), deleted: '' });      // with nothing changed the day keeps its time
+  jr = null; closeSheet(); render(true); toast('Saved'); };
+
+/* the morning questions on Home: how you woke up, and what happened yesterday. Each tap is saved at once */
+const checkins = () => { const ids = [...setting('checkin')], e = setting('experiment'); if (e && expDay(e, addDays(day, -1)) && !ids.includes(e.habit)) ids.push(e.habit); return habitList().filter(h => ids.includes(h.id)); };
+const answersOf = d => { try { return JSON.parse((DB.journal[d] || {}).answers || '{}'); } catch { return {}; } };
+function checkin() {
+  if (!isToday() || UI.asked === day || (new Date().getHours() < 4 && !newDay())) return ''; const y = addDays(day, -1), a = answersOf(y), hs = checkins(), j = DB.journal[day] || {}, left = hs.filter(h => a[h.id] === undefined).length + (n0(j.morning) ? 0 : 1); if (!left) return '';
+  const e = setting('experiment'), now = e && expDay(e, day);
+  return `<h2>This morning<button class="more" data-a="askskip">Skip</button></h2><div class="card ask"><p class="t">How did you wake up?</p>${feelRow('askwoke', j.morning, 'How you woke up')}${feelEnds}${hs.length ? `<div class="cap2"><span>Yesterday</span></div>${hs.map(h => yesNo('ask', h, a[h.id])).join('')}` : ''}${now ? `<p class="hint">${esc(expText(e, now))}</p>` : ''}</div>`;
+}
+const askDone = () => { render(true); if (!checkin()) toast('Thanks. Kept in the journal'); };
+ACT.ask = d => { const y = addDays(day, -1); put('journal', { id: y, answers: JSON.stringify(answer(answersOf(y), d.v, +d.n)), deleted: '' }); askDone(); };
+ACT.askwoke = d => { const j = DB.journal[day] || {}; put('journal', { id: day, morning: +j.morning === +d.v ? '' : d.v, deleted: '' }); askDone(); };
+ACT.askskip = () => { UI.asked = day; saveLS(LS.ui, UI); render(true); };
+SHEETS.habits = () => ({ title: 'Habits to follow', html: `<p class="hint" style="margin-top:0">The ones switched on are asked every morning on Home. Keep it short, or you will stop answering.</p><div class="list">${habitList().map(h => `<div class="row"><button class="g t" role="switch" aria-checked="${setting('checkin').includes(h.id)}" data-a="checkin" data-v="${esc(h.id)}" style="display:flex;align-items:center;gap:12px"><span class="g">${esc(h.name)}</span><span class="sw"></span></button><button class="ib" data-a="delhabit" data-v="${h.id}" aria-label="Remove ${esc(h.name)}">${ico('trash')}</button></div>`).join('')}</div>${field('h_n', 'New habit', '', 'placeholder="Creatine, sauna, nap…"')}`, foot: `<button class="btn sec" data-a="sheet" data-s="journal">Back</button><button class="btn" data-a="addhabit">Add</button>` });
+ACT.checkin = d => { const on = setting('checkin'); if (!setting('habits').some(h => h.id === d.v)) setSetting('habits', habitList()); setSetting('checkin', on.includes(d.v) ? on.filter(x => x !== d.v) : [...on, d.v]); refreshSheet(); };
+ACT.addhabit = () => { const n = $('#h_n').value.trim(); if (!n) return; const id = n.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24) || newId(); if (habitList().some(h => h.id === id)) return toast('It is already there'); setSetting('habits', [...habitList(), { id, name: n }]); refreshSheet(); };
+ACT.delhabit = d => { const e = setting('experiment'); if (e && e.habit === d.v && diffDays(today(), e.start) > -EXP_WEEKS * 7) return toast('It is in an experiment. Stop that first'); const old = habitList(), on = setting('checkin'); setSetting('checkin', on.filter(x => x !== d.v)); setSetting('habits', old.filter(h => h.id !== d.v)); refreshSheet(); toast('Removed', 'Undo', () => { setSetting('habits', old); setSetting('checkin', on); if (sheetOn() && shName === 'habits') refreshSheet(); }); };
+
+/* ------------------------------------------------------------------ Insights: patterns, the month, habits and experiments (the numbers come from patterns.js) */
+const signed = (v, dec = 0) => { const t = N(Math.abs(v), dec); return `${+t.replace(/,/g, '') ? v > 0 ? '+' : '−' : ''}${t}`; };
+/** A margin in words: "between 2 and 10 points lower". */
+function margin(lo, hi, unit, up = 'more', down = 'less') {
+  const a = Math.round(Math.min(Math.abs(lo), Math.abs(hi))), b = Math.round(Math.max(Math.abs(lo), Math.abs(hi)));
+  return lo * hi > 0 ? `between ${a} and ${b} ${unit} ${lo > 0 ? up : down}` : `between ${Math.abs(Math.round(lo))} ${Math.abs(Math.round(lo)) === 1 ? unit.replace(/s$/, '') : unit} ${down} and ${Math.round(hi)} ${up}`;
+}
+const how = []; const card2 = (title, sub, body, h) => { how.push(`<p><b>${title}.</b> ${h}</p>`); return `<h2>${title}</h2><p class="sub">${sub}</p><div class="card">${body}</div>`; };
+
+PAGES.patterns = () => {
+  const P = patterns(), t = P.trend(day), s = P.bySleep(day), b = P.byBed(day), w = P.weekend(day), e = P.atPace(day), rs = races().filter(r => r.date < day).reverse().map(r => ({ r, x: P.race(r) })).filter(x => x.x).slice(0, 3), out = []; how.length = 0;
+  if (t) { const hr = t.rhr ? t.rhr.now - t.rhr.was : 0;
+    out.push(card2('HRV, two weeks', t.state === 'same' ? 'Steady: your last two weeks are within what is usual for you.' : `${t.state === 'up' ? 'Rising' : 'Falling'} since ${dm(t.since)}.${Math.abs(hr) >= 1 ? ` Your resting heart rate is ${N(Math.abs(hr), 1)} beats ${hr > 0 ? 'higher' : 'lower'} too.` : ''}${t.state === 'down' ? ' It usually goes with more load, less sleep, heat or an illness.' : ''}`,
+      figures([['Last 2 weeks', Math.round(t.now), 'ms'], ['2 months before', Math.round(t.was), 'ms'], ['Change', signed(t.change), '%']]) + `<div style="margin-top:14px">${line([...Array(75)].map((_, i) => { const d = addDays(day, i - 74), x = P.raw(d); return { d, v: x ? x.now : null, tip: `two weeks to ${dm(d)}` }; }), { band: d => P.raw(d), col: 'var(--stat)', label: 'HRV, average of two weeks', fmt: v => N(v) })}</div><div class="lg"><span><i style="background:var(--track)"></i>Usual, from the two months before</span></div>`,
+      'Each point is the average of two weeks. The grey band is the average of the two months before those, and three quarters of what your HRV moves from one day to the next. It only says rising or falling after three days outside, so that a few odd nights are not taken for a trend.')); }
+  if (e) out.push(card2('Heart rate at your easy pace', e.clear ? `At the same pace, ${plural(Math.abs(Math.round(e.b)), 'beat')} ${e.b > 0 ? 'higher' : 'lower'} than in the two months before.${e.b > 0 ? ' Heat, tiredness or hills can do it.' : ' Your body does the same with less.'}` : `No real change: ${margin(e.lo, e.hi, 'beats', 'higher', 'lower')}.`,
+    figures([['Last 2 weeks', Math.round(e.now), 'bpm', plural(e.n, 'run')], ['2 months before', Math.round(e.was), 'bpm', plural(e.before, 'run')], ['Pace', fmtPace(e.pace), '/km']]) + `<div style="margin-top:14px">${spark(e.runs, chartW(), { h: 120, col: 'var(--strain)', label: 'Heart rate of your easy runs at the same pace, average of 14 days', fmt: v => N(v) })}</div>`,
+    'Easy and flat runs of over 20 minutes. Some are faster than others, so each one is taken to the same pace with your own numbers. A few beats lower over the weeks is what getting fitter looks like.'));
+  if (s) out.push(card2('Hours of sleep', s.clear ? `Nights with an hour more sleep go with ${s.b > 0 ? 'more' : 'less'} recovery the next morning: ${margin(s.lo, s.hi, 'points', '', '').trim()}, over ${s.n} nights.` : `No clear link with your recovery, over ${s.n} nights.`,
+    bars(s.bins.filter(x => x.v !== null).map(x => ({ l: x.l, v: x.v, col: x.v === null ? '' : bandVar({ pct: x.v, band: x.v >= 67 ? 'high' : x.v >= 34 ? 'medium' : 'low' }), tip: `<b>${x.v === null ? '--' : Math.round(x.v) + '%'}</b><br>${plural(x.n, 'night')}` })), { max: 100, show: 'all', fmt: v => Math.round(v) + '%', label: 'Average recovery by hours of sleep, without the points of the sleep itself' }) + '<p class="hint" style="margin-bottom:0">Recovery from HRV and heart rate only.</p>',
+    'The bars are your average recovery after each kind of night, in the last six months, without the points that the sleep itself gives. So they show what your HRV and your heart rate did, and are not the figure you saw each morning.'));
+  if (b) out.push(card2('Time to bed', b.clear ? `Going to bed an hour later goes with ${b.b < 0 ? 'less' : 'more'} recovery: ${margin(b.lo, b.hi, 'points', '', '').trim()}, over ${b.n} nights.` : `No clear link with your recovery, over ${b.n} nights.`, figures([['Per hour later', signed(b.b), 'points'], ['Margin', `${signed(b.lo)} to ${signed(b.hi)}`, 'points']]), 'Weekends are allowed for, because you go to bed later then and other things change as well.'));
+  if (w) out.push(card2('Weekends', w.clear ? `Your recovery is ${margin(w.lo, w.hi, 'points', 'higher', 'lower')} on Saturday and Sunday mornings.${w.sleep && w.sleep.clear ? ` You also sleep ${fmtMin(Math.abs(w.sleep.b) * 60)} ${w.sleep.b < 0 ? 'less' : 'more'}.` : ''}` : 'No clear difference on weekend mornings.', figures([['Monday to Friday', Math.round(w.on), '%'], ['Weekend', Math.round(w.off), '%'], ['Difference', signed(w.b), 'points']]), `Each week is compared with itself, in ${w.n} weeks of the last six months. The questions of the morning are there to find out why.`));
+  if (rs.length) out.push(`<h2>After each race</h2><p class="sub">Your recovery from the week before to ten days after.</p>${rs.map(({ r, x }) => `<div class="card"><div class="ct"><b>${esc(r.name)}</b><span>${dm(r.date)}</span></div>${bars(x.list.map(p => ({ l: p.k === 0 ? 'Race' : signed(p.k), on: p.k === 0, v: p.rec, col: p.rec === null ? '' : bandVar({ pct: p.rec, band: p.rec >= 67 ? 'high' : p.rec >= 34 ? 'medium' : 'low' }), tip: `<b>${p.rec === null ? '--' : p.rec + '%'}</b><br>${longDay(p.d)}${p.hrv === null ? '' : `, HRV ${Math.round(p.hrv)}`}` })), { max: 100, show: 'none', label: `Recovery around ${r.name}` })}<p class="hint">${x.fell ? `HRV fell to ${Math.round(x.low.hrv)}, against your usual ${Math.round(x.usual)}, and ${x.back === null ? diffDays(r.date, today()) < 10 ? `has not come back yet, ${plural(diffDays(r.date, today()), 'day')} after` : 'had not come back ten days later' : `was back ${x.back === 1 ? 'the day after' : `${x.back} days after`}`}.` : `HRV hardly noticed it: ${Math.round(x.low.hrv)} at its lowest, with ${Math.round(x.usual)} as your usual.`}</p></div>`).join('')}`);
+  return { title: isToday() ? 'Patterns' : `Patterns, ${dm(day)}`, html: `${out.join('') || '<p class="empty">With two months of nights, what goes with your good and bad mornings will be here.</p>'}${out.length ? '<p class="hint" style="margin-top:18px">These are your own numbers and what goes together in them, not the cause.</p>' : ''}${how.length ? `<div class="card"><details><summary>How to read each one${ico('right')}</summary>${how.join('')}</details></div>` : ''}<div class="list" style="margin-top:18px">${[['habits', 'Habits', 'What helps and what holds you back'], ['month', 'Month in review', '']].map(([p, n, x]) => `<button class="row" data-a="go" data-p="${p}"><span class="g"><span class="t">${n}</span>${x ? `<span class="s">${x}</span>` : ''}</span>${go_}</button>`).join('')}</div>` };
+};
+/* ---- the month */
+ACT.month = d => { here().w = d.v; render(true); };
+PAGES.month = arg => {
+  const t = today(), ym = here().w || arg || (+t.slice(8) <= 7 ? addDays(t.slice(0, 8) + '01', -1) : t).slice(0, 7), end = addDays(addDays(ym + '-01', 32).slice(0, 8) + '01', -1), { now: A, was: B, over } = patterns().month(ym, t), prev = addDays(ym + '-01', -1).slice(0, 7), next = addDays(ym + '-01', 32).slice(0, 7), m = metrics();
+  const name = x => `${MN[+x.slice(5, 7) - 1]}${x.slice(0, 4) === t.slice(0, 4) ? '' : ' ' + x.slice(0, 4)}`, bandOf = v => v >= 67 ? 'high' : v >= 34 ? 'medium' : 'low';
+  const dif = (a, b, better, fmt, min) => { if (a === null || !B || b === null || b === undefined) return ''; const d = a - b; return Math.abs(d) < min ? 'the same' : `<i class="${d > 0 ? 'up' : 'dn'} ${better ? (d > 0) === (better === 'up') ? 'gd' : 'bd' : ''}"></i>${fmt(Math.abs(d))}`; };
+  const row = (n, k, a, b, fmt, better, min, page) => a === null || a === undefined ? '' : `<${page ? `button data-a="go" data-p="trend" data-v="${page}"` : 'div'} class="row"><span class="g t">${n}</span><span class="v"><b>${fmt(a)}</b><span>${dif(a, b, better, x => (fmt.d || fmt)(x), min)}</span></span>${page ? go_ : ''}</${page ? 'button' : 'div'}>`;
+  const u = (x, d = 0) => v => `${N(v, d)}<small>${x}</small>`, pc = u('%'), b = B || {};
+  pc.d = v => plural(Math.round(v), 'point'); const pad = weekday(ym + '-01'), cells = [...Array(+end.slice(8))].map((_, i) => { const d = `${ym}-${String(i + 1).padStart(2, '0')}`, r = d <= t ? m.recovery(d) : null, ok = r && r.pct !== null; return `<span class="${d > t ? 'off' : ''}" ${ok ? `style="--c:${bandVar(r)}"` : ''} aria-label="${dm(d)}${ok ? `, ${r.pct}%` : ''}">${i + 1}</span>`; });
+  const nb = A.high + A.medium + A.low;
+  return { title: 'Month', html: `<h2>${name(ym)}<span style="display:flex;margin:-10px -8px -10px 0"><button class="ib" data-a="month" data-v="${prev}" aria-label="Month before">${ico('left')}</button><button class="ib" data-a="month" data-v="${next}" aria-label="Next month" ${next > t.slice(0, 7) ? 'disabled' : ''}>${ico('right')}</button></span></h2>
+  <div class="card"><div class="cal"><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i><i>S</i>${'<u></u>'.repeat(pad)}${cells.join('')}</div><div class="lg"><span>Recovery:</span><span><i style="background:var(--hi)"></i>High${nb ? ` ${A.high}` : ''}</span><span><i style="background:var(--mid)"></i>Medium${nb ? ` ${A.medium}` : ''}</span><span><i style="background:var(--lo)"></i>Low${nb ? ` ${A.low}` : ''}</span></div></div>
+  <h2>Averages</h2><p class="sub">Against ${name(prev)}${over ? '' : `, up to the same day. Strain without today, which has not ended`}.</p><div class="list">${row('Recovery', '', A.recovery, b.recovery, pc, 'up', 1, 'recovery')}${row('HRV', '', A.hrv, b.hrv, u('ms'), 'up', 1, 'hrv')}${row('Resting heart rate', '', A.rhr, b.rhr, u('bpm', 1), 'down', .3, 'rhr')}${row('Hours of sleep', '', A.sleep, b.sleep, v => v < 1 ? `${Math.round(v * 60)} min` : fmtH(v), 'up', .08, 'sleep_h')}${row('Sleep performance', '', A.perf, b.perf, pc, 'up', 1, 'sleep')}${row('Consistency', '', A.consistency, b.consistency, pc, 'up', 1)}${row('Strain', '', A.strain, b.strain, u('', 1), '', .1, 'strain') || ''}</div>
+  <h2>Training</h2><div class="list">${row('Kilometres run', '', A.km, b.km, u('km'), '', 1)}${row('Runs', '', A.runs, b.runs, u(''), '', 1)}${row('Activities', '', A.acts, b.acts, u(''), '', 1)}${row('Time', '', A.min, b.min, v => fmtMin(v), '', 5)}${A.long && n0(A.long.km) ? `<button class="row" data-a="go" data-p="activity" data-v="${esc(A.long.id)}"><span class="g"><span class="t">Longest run</span><span class="s">${longDay(A.long.date)}</span></span><span class="v"><b>${N1(A.long.km)}<small>km</small></b></span>${go_}</button>` : ''}</div>` };
+};
+
+/* ---- habits */
+const LEVEL = { clear: 'Clear', possible: 'Possible', none: 'No clear difference', early: 'Too early to tell', learning: 'Learning', trial: 'In an experiment' };
+const shown = h => h.level === 'clear' || h.level === 'possible';      // the others never show a big figure: the eye would keep the number and not the warning
+/** The effect and its margin on one line, with nothing in the middle. */
+const marginBar = h => { const S = Math.max(20, Math.ceil(Math.max(Math.abs(h.lo), Math.abs(h.hi)) / 10) * 10), x = v => clamp((v + S) / S * 50, 1, 99), c = h.level === 'clear' || h.level === 'possible' ? h.pts > 0 ? 'gd' : 'bd' : ''; return `<span class="mar" aria-hidden="true"><s></s><u style="left:${x(h.lo)}%;right:${100 - x(h.hi)}%"></u><i class="${c}" style="left:${x(h.pts)}%"></i></span>`; };
+function habitRow(h) {
+  const ok = shown(h), c = h.pts > 0 ? 'gd' : 'bd';
+  return `<button class="row" data-a="go" data-p="habit" data-v="${esc(h.id)}" style="flex-wrap:wrap;gap:2px 12px;padding:12px 0"><span class="g"><span class="t">${esc(h.name)}</span><span class="s">${LEVEL[h.level]}. ${h.yes} with, ${h.no} without</span></span>${ok ? `<span class="v"><b class="${c}">${signed(h.pts)}</b><span>points</span></span>` : ''}${go_}${h.pts === null ? '' : `<span style="flex:1 0 100%">${marginBar(h)}</span>`}</button>`;
+}
+/** Answers that count and answers given: one only counts once the morning after has its HRV. */
+const more1 = n => `${n} more ${n === 1 ? 'does' : 'do'}`, tally = h => !h.said ? 'No answers yet' : h.yes + h.no ? `${h.yes} with, ${h.no} without. It takes 5 of each${h.said > h.yes + h.no ? `. ${more1(h.said - h.yes - h.no)} not count` : ''}` : `${plural(h.said, 'answer')}, none counted yet`;
+PAGES.habits = () => {
+  const hs = patterns().insights(today()), say = hs.filter(shown), none = hs.filter(h => h.level === 'none'), early = hs.filter(h => h.level === 'early'), rest = hs.filter(h => h.level === 'learning'), list = (t, xs, sub) => xs.length ? `<h2>${t}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}<div class="list">${xs.map(habitRow).join('')}</div>` : '';
+  return { title: 'Habits', html: `${expCard()}${list('What stands out', say, 'Recovery the morning after, with the habit against without it. The bar is the margin.')}${list('No clear difference', none, 'Enough answers, and no more than chance would give.')}${list('Too early to tell', early, 'It takes 15 days of each answer, over eight weeks, with both answers in four of them.')}
+  ${rest.length ? `<h2>Learning<button class="more" data-a="sheet" data-s="habits">Change the list</button></h2><div class="list">${rest.map(h => `<div class="row"><span class="g"><span class="t">${esc(h.name)}</span><span class="s">${tally(h)}</span></span></div>`).join('')}</div>` : ''}
+  <div class="card"><details><summary>How it is worked out${ico('right')}</summary><p>The morning after a yes is compared with the morning after a no, in the last six months, allowing for the strain of the day and for weekends. Days when you were ill, travelling or racing do not count.</p><p>Possible: 15 days of each answer or more, over eight weeks, and a difference in HRV and in recovery that chance would seldom give. Clear: it also holds when any single week is left out and for three weeks running, and the bar is set higher the more habits you follow. A habit with a strong effect needs about a hundred days of answers.</p><p>It shows what goes together, not the cause. An experiment gets closer to the cause.</p></details></div>` };
+};
+PAGES.habit = id => {
+  const h = patterns().insights(today()).find(x => x.id === id); if (!h) return { title: 'Habit', html: '<p class="empty">This habit is not in your list any more</p>' }; const ok = shown(h);
+  const say = { learning: `It takes 5 days with it and 5 without. You have ${h.yes} and ${h.no}.${h.said > h.yes + h.no ? ` ${more1(h.said - h.yes - h.no)} not count: no HRV the morning after, your usual HRV not known yet, or you were ill, travelling or racing.` : ''}`, trial: `Its result comes on ${longDay(addDays(h.until || day, 1))}. Until then there is no figure here either: it would change what you do.`, early: `So far, ${margin(h.lo || 0, h.hi || 0, 'points', 'higher', 'lower')}. It can still change a lot: ${h.mixed ? 'it takes eight weeks, with both answers in four of them' : 'it takes 15 days of each answer'}.`, none: `The difference, ${margin(h.lo || 0, h.hi || 0, 'points', 'higher', 'lower')}, does not hold up well enough to rule out chance.`, possible: `Your recovery is ${margin(h.lo || 0, h.hi || 0, 'points', 'higher', 'lower')} the next morning. It may still be chance.`, clear: `Your recovery is ${margin(h.lo || 0, h.hi || 0, 'points', 'higher', 'lower')} the next morning.` }[h.level];
+  const last = [...Array(35)].map((_, i) => addDays(monday(today()), i - 28)), A = journalAnswers();
+  return { title: h.name, html: `<div class="big" style="margin-top:14px"><p>${ok ? `<b class="num ${h.pts > 0 ? 'gd' : 'bd'}" style="font-size:44px;line-height:52px">${signed(h.pts)}<small style="font-size:18px"> points</small></b><b>${LEVEL[h.level]}</b>` : `<b style="font-size:20px">${LEVEL[h.level]}</b>`}${say}</p></div>
+  ${h.pts !== null ? `<div class="card">${marginBar(h)}<div class="ct" style="margin:4px 0 0"><span>Lower recovery</span><span>Higher</span></div></div>` : ''}
+  <h2>Answers</h2><div class="card"><div class="cal"><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i><i>S</i>${last.map(d => { const a = (A[d] || {})[id]; return `<button data-a="editday" data-v="${d}" ${d > today() ? 'disabled class="off"' : ''} ${a === 1 ? 'style="--c:var(--act)"' : a === 0 ? 'style="--b:var(--muted)"' : ''} aria-label="${dm(d)}, ${a === 1 ? 'yes' : a === 0 ? 'no' : 'no answer'}">${+d.slice(8)}</button>`; }).join('')}</div><div class="lg"><span><i style="background:var(--act)"></i>Yes</span><span><i class="pl"></i>No</span></div></div>
+  ${NOTRY.includes(id) || h.level === 'trial' ? '' : `<button class="btn sec" style="margin-top:14px" data-a="sheet" data-s="experiment" data-v="${esc(id)}">Try it in an experiment</button>`}` };
+};
+
+/* ---- experiments: one habit, twelve weeks, half of them drawn by lot */
+const NOTRY = ['travel', 'sick'], BADFOR = ['alcohol', 'late_meal', 'night_out', 'late_caffeine', 'screens'];      // these are only ever tried by leaving them
+const habitName = e => (habitList().find(h => h.id === e.habit) || { name: e.name || 'the habit' }).name;
+const low1 = t => t.charAt(0).toLowerCase() + t.slice(1);
+const expTask = (e, on) => e.kind === 'avoid' && !on ? `${low1(habitName(e))} as usual` : e.kind !== 'avoid' && on ? `${low1(habitName(e))} every day` : `no ${low1(habitName(e))}`, cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+const expText = (e, x) => `Experiment, week ${x.week} of ${EXP_WEEKS}: ${expTask(e, x.on)}`;
+function expCard() {
+  const e = setting('experiment'); if (!e) return `<div class="card say">${ico('star')}<div><p>Want to know for sure?</p><p>An experiment tells you which weeks to change one habit, and after twelve it says what it did.</p><div class="pills" style="margin-top:10px"><button class="pill" data-a="sheet" data-s="experiment">Start an experiment</button></div></div></div>`;
+  const x = patterns().trial(today()); return `<div class="list"><button class="row" data-a="go" data-p="experiment"><span class="ic">${ico('star')}</span><span class="g"><span class="t">${esc(habitName(e))}</span><span class="s">${x.over ? 'The experiment is over. See the result' : x.now ? esc(expText(e, x.now)) : `Starts on ${longDay(e.start)}`}</span></span>${go_}</button></div>`;
+}
+PAGES.experiment = () => {
+  const e = setting('experiment'); if (!e) return { title: 'Experiment', html: expCard() }; const x = patterns().trial(today()), r = x.result, unit = e.outcome === 'hrv' ? '%' : e.outcome === 'sleep' ? 'min' : 'bpm', f = v => e.outcome === 'sleep' ? v * 60 : v, dec = e.outcome === 'rhr' ? 1 : 0, good = r && r.b !== undefined && (r.b > 0) === (e.outcome !== 'rhr');
+  const loose = x.must && x.did < .7 * x.must, small = r && r.b !== undefined && Math.max(Math.abs(f(r.lo)), Math.abs(f(r.hi))) <= { hrv: 10, sleep: 20, rhr: 2 }[e.outcome];
+  const say = !r ? '' : r.b === undefined ? 'There are too few nights to say anything: at least five of the six pairs of weeks are needed.' : x.alike ? `By your answers, both kinds of week were too alike. There is nothing to compare.` : loose ? `The plan was followed on ${x.did} of ${x.must} days by your answers, so this says little about the habit.` : r.clear ? `In the weeks of the change your ${low1(x.o.name) === 'hRV' ? 'HRV' : low1(x.o.name)} was ${N(Math.abs(f(r.b)), dec)} ${unit} ${r.b > 0 ? 'higher' : 'lower'}. Chance would seldom give this.` : `No clear difference between one kind of week and the other. ${small ? 'If there is an effect, it is a small one.' : 'The margin is too wide to rule one out.'}`;
+  return { title: 'Experiment', html: `<div class="big" style="margin-top:14px"><p><b style="font-size:20px">${esc(habitName(e))}</b>${x.over ? '' : x.now ? `<b>Week ${x.now.week} of ${EXP_WEEKS}</b>${esc(cap1(expTask(e, x.now.on)))} this week. ${x.now.first ? 'Today does not count yet: last week still shows.' : ''}` : `It starts on ${longDay(e.start)}.`}</p></div>
+  ${r ? `<div class="card">${r.b === undefined ? '' : figures([['Difference', signed(f(r.b), dec), unit], ['Margin', `${signed(f(r.lo), dec)} to ${signed(f(r.hi), dec)}`, unit]])}<p class="hint ${r.clear && !loose && !x.alike ? good ? 'gd' : 'bd' : ''}">${say}</p></div>` : ''}
+  <h2>The twelve weeks</h2><div class="card"><div class="exp">${e.weeks.map((on, i) => { const at = x.now && x.now.week === i + 1, past = x.over || (x.now && x.now.week > i + 1); return `<span class="${on ? 'on' : ''} ${at ? 'at' : ''} ${past ? 'past' : ''}" aria-label="Week ${i + 1}: ${esc(expTask(e, !!on))}">${i + 1}</span>`; }).join('')}</div><div class="lg"><span><i style="background:var(--act)"></i>${esc(cap1(expTask(e, true)))}</span><span><i class="pl"></i>${esc(cap1(expTask(e, false)))}</span></div>
+  <div class="kp" style="margin-top:14px"><div><b>${x.did}<small>of ${x.must}</small></b><span>days as planned</span></div><div><b>${esc(x.o.name === 'Resting heart rate' ? 'Resting HR' : x.o.name)}</b><span>what is looked at</span></div><div><b>${dm(x.end)}</b><span>last day</span></div></div>${x.over ? `<p class="hint">${esc(habitName(e))}: yes on ${x.kinds[1][1]} of ${plural(x.kinds[1][0] + x.kinds[1][1], 'day')} answered in the weeks of the change, and on ${x.kinds[0][1]} of ${x.kinds[0][0] + x.kinds[0][1]} in the others.</p>` : ''}</div>
+  <p class="hint">${x.over ? '' : 'The result comes at the end. Seeing half of it would change what you do.'}</p>
+  <button class="btn ${x.over ? 'sec' : 'bad'}" style="margin-top:14px" data-a="stopexp">${x.over ? 'Close this experiment' : 'Stop the experiment'}</button>
+  <div class="card" style="margin-top:14px"><details><summary>How it works${ico('right')}</summary><p>Two weeks make a pair: one with the change and one without, in random order, so that you do not choose. The first day of each week is left out. At the end the six pairs are compared, with every other order they could have had. Four weeks would only show huge effects; twelve show one of a tenth of your HRV more often than not.</p></details></div>` };
+};
+ACT.stopexp = () => { const old = setting('experiment'); setSetting('experiment', null); ACT.back(); toast('Experiment closed', 'Undo', () => { setSetting('experiment', old); render(true); }); };
+let xf = null;
+SHEETS.experiment = id => {
+  const hs = habitList().filter(h => !NOTRY.includes(h.id)); if (!xf) xf = { habit: hs.some(h => h.id === id) ? id : hs[0] && hs[0].id, outcome: 'hrv', kind: '' }; const bad = BADFOR.includes(xf.habit), kind = bad ? 'avoid' : xf.kind || 'do', next = addDays(monday(today()), 7), was = patterns().trial(today());
+  return { title: 'New experiment', html: `<span class="f">Which habit?</span>${pills('xhabit', hs.map(h => [h.id, esc(h.name)]), xf.habit)}${bad ? '' : `<span class="f">In the weeks of the change you will</span>${segs('xkind', [['do', 'Do it every day'], ['avoid', 'Leave it']], kind)}`}<span class="f">What should it change?</span>${segs('xout', [['hrv', 'HRV'], ['sleep', 'Hours of sleep'], ['rhr', 'Resting HR']], xf.outcome)}
+  <p class="hint">Twelve weeks from ${longDay(next)}: six ${kind === 'avoid' ? 'without it and six as usual' : 'doing it every day and six without it'}, in random order. Every morning Home asks if you did.</p>${was ? `<p class="hint">${was.over ? 'This closes the finished one' : was.now ? `This stops the one in progress, in week ${was.now.week}` : `This replaces the one that starts on ${longDay(was.e.start)}`}: ${esc(low1(habitName(was.e)))}.</p>` : ''}`, foot: `<button class="btn" data-a="startexp" data-v="${kind}">Start on ${dm(next)}</button>` };
+};
+ACT.xhabit = d => { xf.habit = d.v; refreshSheet(); }; ACT.xkind = d => { xf.kind = d.v; refreshSheet(); }; ACT.xout = d => { xf.outcome = d.v; refreshSheet(); };
+ACT.startexp = d => { const old = setting('experiment'), o = { ...xf, name: habitName(xf), kind: d.v, start: addDays(monday(today()), 7), weeks: drawWeeks(Math.random) }, go1 = () => { setSetting('experiment', o); closeSheet(); if (here().p === 'experiment') render(); else go('experiment'); toast(`It starts on ${dm(o.start)}`, ...(old ? ['Undo', () => { setSetting('experiment', old); render(true); }] : [])); }; if (!o.habit) return toast('Add a habit first'); go1(); };
+
+/* ---- one thing a week, at most, on Home */
+function weekNews() {
+  if (!isToday()) return null; const xs = patterns().news(day), n = UI.news || {}; if (n.at && diffDays(n.at, day) < 7) return n.off ? null : xs.find(x => x.id === n.id) || null;
+  const x = xs.find(x => !(UI.told || []).includes(x.id)); if (!x) return null; UI.news = { id: x.id, at: day }; UI.told = [...(UI.told || []).slice(-40), x.id]; saveLS(LS.ui, UI); return x;
+}
+function newsCard() {
+  if (isToday() && !DEMO && !UI.newrec && Object.keys(DB.days).length > 30 && metrics().lastDay('hrv')) return `<div class="card say">${ico('star')}<div><p>Your recovery is worked out in a better way</p><p>Your usual is now the middle of your last 30 nights, so one odd night no longer moves it. The figures of past days have changed a little. From today, the one of each morning stays as it is.</p><div class="pills" style="margin-top:10px"><button class="pill" data-a="oknew">Got it</button><button class="pill ghost" data-a="go" data-p="recovery">See today's</button></div></div></div>`;
+  const x = weekNews(); return x ? `<div class="card say">${ico('star')}<div><p>${esc(x.t)}</p><div class="pills" style="margin-top:10px"><button class="pill" data-a="go" data-p="${x.p}" data-v="${esc(x.v || '')}">See it</button><button class="pill ghost" data-a="offnews">Close</button></div></div></div>` : '';
+}
+ACT.oknew = () => { UI.newrec = 1; saveLS(LS.ui, UI); render(true); };
+ACT.offnews = () => { UI.news = { ...UI.news, off: 1 }; saveLS(LS.ui, UI); render(true); };
 
 /* ------------------------------------------------------------------ Food */
 const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['snack', 'Snack'], ['dinner', 'Dinner']];
-const mealNow = () => { const h = new Date().getHours(); return !isToday() ? 'breakfast' : h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 19 ? 'snack' : 'dinner'; };
+const mealNow = () => { const h = new Date().getHours(); return !isToday() ? 'breakfast' : h < 4 && !newDay() ? 'dinner' : h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 19 ? 'snack' : 'dinner'; };
 let meal = 'breakfast', find = '', fd = null;
 PAGES.food = () => {
   const m = metrics(), e = m.eaten(day), t = m.target(day), items = m.foodOn(day), left = Math.round(t.kcal - e.kcal), pl = Math.round(t.protein - e.protein), y = addDays(day, -1), was = m.foodOn(y);
@@ -1460,20 +1929,27 @@ const simple = (f, title, unit) => () => { const xs = byDate(f), ws = weeksBack(
   <div class="card"><div class="kp"><div><b>${l.length}</b><span>last 4 weeks</span></div><div><b>${l.length ? fmtMin(mean(l.map(a => n0(a.min)))) : '--'}</b><span>average time</span></div>${unit === 'km' && l.some(a => n0(a.km)) ? `<div><b>${N(l.reduce((s, a) => s + n0(a.km) * 1000, 0))}<small>m</small></b><span>last 4 weeks</span></div>` : ''}</div></div><h2>Sessions</h2>${listPage(xs)}` }; };
 PAGES.gym = simple('gym', 'Gym'); PAGES.swim = simple('swim', 'Swimming', 'km');
 PAGES.others = () => ({ title: 'Other activities', html: listPage(activities().filter(a => ['ride', 'walk', 'other'].includes(FAMILY(a.type))).sort((a, b) => b.date.localeCompare(a.date))) });
+/** What you wrote by hand and this record of the watch stands for. */
+const twinNote = a => { metrics(); const t = TWINS[a.id]; return t ? `<div class="card"><p class="hint" style="margin:0">You also wrote ${t.name ? `"${esc(t.name)}"` : 'one like it'}${n0(t.min) ? `, ${fmtMin(+t.min)}` : ''}${n0(t.km) ? `, ${N1(t.km)} km` : ''}. It counts once.</p><div class="pills" style="margin-top:10px"><button class="pill" data-a="ownact" data-v="${esc(t.id)}">It is another one</button><button class="pill ghost" data-a="delmine" data-v="${esc(t.id)}">Delete mine</button></div></div>` : ''; };
 PAGES.activity = id => {
   const a = DB.activities[id]; if (!a || a.deleted === '1') return { title: 'Activity', html: '<p class="empty">It is no longer here</p>' };
   const m = metrics(), z = [1, 2, 3, 4, 5].map(i => n0(a['z' + i])), zt = z.reduce((x, y) => x + y, 0), run = FAMILY(a.type) === 'run', it = [['Time', n0(a.min) ? fmtTime(+a.min) : ''], ['Distance', n0(a.km) ? `${N(a.km, 2)}<small>km</small>` : ''], ['Pace', run && fmtPace(a.pace) ? `${fmtPace(a.pace)}<small>/km</small>` : ''], ['Average HR', has(a.hr) ? Math.round(a.hr) : ''], ['Highest HR', has(a.hr_max) ? Math.round(a.hr_max) : ''], ['Calories', n0(a.kcal) ? N(a.kcal) : ''], ['Climb', n0(a.elev) ? `${N(a.elev)}<small>m</small>` : ''], ['Cadence', n0(a.cadence) ? N(a.cadence) : ''], ['Power', n0(a.power) ? `${N(a.power)}<small>W</small>` : ''], ['Training load', n0(a.load) ? N(a.load) : ''], ['Aerobic effect', n0(a.te_a) ? N(a.te_a, 1) : ''], ['Anaerobic effect', n0(a.te_an) ? N(a.te_an, 1) : '']].filter(x => x[1] !== '');
   const st = m.toStrain(m.load(a));
-  return { title: SPORT[FAMILY(a.type)][1], html: `<div class="big">${big(N(st, 1), '', st / 21, 'var(--strain)')}<p><b>${esc(actName(a))}</b>${longDay(a.date)}${a.start ? `, ${esc(a.start)}` : ''}</p></div>${it.length ? `<div class="card"><div class="kp">${it.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('')}</div></div>` : ''}${!n0(a.load) && !n0(a.min) && st ? '<p class="hint">The time was not written down, so the strain is estimated from what you usually do.</p>' : ''}${zt ? `<h2>Heart rate zones</h2><div class="card">${zoneTable(z)}</div>` : ''}${a.source === 'app' ? `<div class="btns"><button class="btn sec" data-a="sheet" data-s="activity" data-v="${esc(id)}">Edit</button><button class="btn bad" data-a="delact" data-v="${esc(id)}">Delete</button></div>` : a.source === 'log' ? '<p class="hint">Taken from your marathon log. The watch\'s own record will replace it.</p>' : ''}` };
+  return { title: SPORT[FAMILY(a.type)][1], html: `<div class="big">${big(N(st, 1), '', st / 21, 'var(--strain)')}<p><b>${esc(actName(a))}</b>${longDay(a.date)}${a.start ? `, ${esc(a.start)}` : ''}</p></div>${it.length ? `<div class="card"><div class="kp">${it.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('')}</div></div>` : ''}${!n0(a.load) && !n0(a.min) && st ? '<p class="hint">The time was not written down, so the strain is estimated from what you usually do.</p>' : ''}${zt ? `<h2>Heart rate zones</h2><div class="card">${zoneTable(z)}</div>` : ''}${twinNote(a)}${a.source === 'app' ? `<div class="btns"><button class="btn sec" data-a="sheet" data-s="activity" data-v="${esc(id)}">Edit</button><button class="btn bad" data-a="delact" data-v="${esc(id)}">Delete</button></div>` : a.source === 'log' ? '<p class="hint">Taken from your marathon log. The watch\'s own record will replace it.</p>' : ''}` };
 };
+ACT.delmine = d => { removeRow('activities', d.v, 'Your copy'); render(true); };
 ACT.delact = d => { ACT.back(); setTimeout(() => removeRow('activities', d.v, 'Activity'), 60); setTimeout(() => render(true), 80); };
 /* by hand */
 const TYPES = [['running', 'Run'], ['strength_training', 'Gym'], ['lap_swimming', 'Swim'], ['cycling', 'Ride'], ['walking', 'Walk'], ['other', 'Other']];
 let af = null;
-SHEETS.activity = id => { const a = id ? DB.activities[id] : {}; af = af && af.id === (id || '') ? af : { id: id || '', type: a.type || 'running' }; return { title: id ? 'Edit activity' : 'Activity', html: `${pills('atype', TYPES, af.type)}<div class="two">${field('a_d', 'Day', a.date || day, 'type="date"')}${field('a_m', 'Minutes', a.min, NUM)}</div><div class="two">${field('a_k', 'Km', a.km, NUM)}${field('a_h', 'Average HR', a.hr, NUM)}</div>${field('a_n', 'Name', a.name, 'placeholder="Optional" data-free')}<p class="hint">For what you do without the watch. What the watch records arrives once a day, or when you pull a page down.</p>`, foot: `<button class="btn" data-a="saveact">Save</button>` }; };
+SHEETS.activity = id => { const a = id ? DB.activities[id] : {}; af = af && af.id === (id || '') ? af : { id: id || '', type: a.type || 'running', was: { ...a } }; return { title: id ? 'Edit activity' : 'Activity', html: `${pills('atype', TYPES, af.type)}<div class="two">${field('a_d', 'Day', a.date || day, 'type="date"')}${field('a_m', 'Minutes', a.min, NUM)}</div><div class="two">${field('a_k', 'Km', a.km, NUM)}${field('a_h', 'Average HR', a.hr, NUM)}</div>${field('a_n', 'Name', a.name, 'placeholder="Optional" data-free')}<p class="hint">For what you do without the watch. What the watch records arrives once a day, or when you pull a page down.</p>`, foot: `<button class="btn" data-a="saveact">Save</button>` }; };
 ACT.atype = (d, b) => { af.type = d.v; b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
 ACT.saveact = () => { const min = numText($('#a_m').value), km = numText($('#a_k').value), hr = numText($('#a_h').value), date = $('#a_d').value; if (!date || !(+min > 0)) { $('#a_m').setAttribute('aria-invalid', 'true'); return toast('The minutes are needed'); }
-  put('activities', { id: af.id || newId(), date, start: '', type: af.type, name: $('#a_n').value.trim(), min, km, hr, pace: +km > 0 ? String(Math.round(min / km * 1000) / 1000) : '', source: 'app', deleted: '' }); af = null; closeSheet(); render(true); toast('Saved'); };
+  const old = DB.activities[af.id], v = { date, type: af.type, name: $('#a_n').value.trim(), min, km, hr }; if (old) for (const k in v) if (v[k] === String(af.was[k] ?? '')) delete v[k];      // only what you changed
+  const x = { ...old, ...v }; if (!old || 'min' in v || 'km' in v) v.pace = +x.km > 0 ? String(Math.round(x.min / x.km * 1000) / 1000) : '';
+  const kept = old && !Object.keys(v).length ? old : put('activities', { id: af.id || newId(), ...(old ? {} : { start: '', source: 'app' }), ...v, deleted: '' }); af = null; closeSheet(); render(true); activities().some(x => x.id === kept.id) ? toast('Saved') : toast('Saved. The watch has it too, so it counts once', 'It is another one', () => ACT.ownact({ v: kept.id })); };
+/** Both count: the one of the watch and the one written by hand. */
+ACT.ownact = d => { put('activities', { id: d.v, own: '1' }); render(true); toast('Now both count'); };
 
 /* one session */
 let sf = null;
@@ -1686,7 +2162,7 @@ ACT.startempty = () => { UI.started = 1; saveLS(LS.ui, UI); render(); };
 ACT.demo = () => { try { sessionStorage.setItem('tr.demo', '1'); localStorage.removeItem('trdemo.ui'); } catch {} location.hash = 'demo'; location.reload(); };
 ACT.undemo = () => { try { sessionStorage.removeItem('tr.demo'); localStorage.removeItem('trdemo.db'); localStorage.removeItem('trdemo.dirty'); } catch {} location.href = location.pathname; };
 const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'As the phone']];
-const GOALS = [['kcal_rest', 'Calories, rest day', 'kcal', 50], ['kcal_easy', 'Calories, easy day', 'kcal', 50], ['kcal_hard', 'Calories, hard day', 'kcal', 50], ['protein', 'Protein a day', 'g', 5], ['sleep_target', 'Sleep you need', 'hours', .25], ['hr_easy', 'Ceiling of easy runs', 'bpm', 1], ['hr_max', 'Highest heart rate', 'bpm', 1]];
+const GOALS = [['kcal_rest', 'Calories, rest day', 'kcal', 50], ['kcal_easy', 'Calories, easy day', 'kcal', 50], ['kcal_hard', 'Calories, hard day', 'kcal', 50], ['protein', 'Protein a day', 'g', 5], ['sleep_target', 'Sleep you need', 'hours', .25], ['latency', 'Minutes to fall asleep', 'min', 5], ['hr_easy', 'Ceiling of easy runs', 'bpm', 1], ['hr_max', 'Highest heart rate', 'bpm', 1]];
 PAGES.settings = () => { let th = 'dark'; try { th = JSON.parse(localStorage.getItem('tr.theme')) || 'dark'; } catch {} const [c, s] = syncState(), l = metrics().lastDay('hrv') || metrics().lastDay('steps');
   return { title: 'Settings', html: `${DEMO ? `<div class="card say">${ico('chat')}<div><p>These are invented sample data. Nothing you do here is kept.</p></div></div><button class="btn" data-a="undemo">Leave the example</button>` : ''}
   <h2>Data</h2><div class="list"><button class="row" data-a="sheet" data-s="connect"><span class="ic">${ico('table')}</span><span class="g"><span class="t">Google Sheet</span><span class="s">${DEMO ? 'Not used in the example' : connected() ? `${s === 'Offline' || c === 'err' ? esc(CONN.lastError) : `Connected${CONN.lastSync ? `, last sync ${esc(s)}` : ''}`}` : 'Not connected'}</span></span>${go_}</button><${connected() ? 'button data-a="readgarmin"' : 'div'} class="row"><span class="ic">${ico('health')}</span><span class="g"><span class="t">Garmin</span><span class="s">${l ? `Last night received: ${dayName(l)}. ` : ''}Read once a day through your sheet.${connected() ? ' To read it now, tap here or pull any page down' : ''}</span></span></${connected() ? 'button' : 'div'}></div>
@@ -1699,10 +2175,10 @@ ACT.theme = d => { try { localStorage.setItem('tr.theme', JSON.stringify(d.v)); 
   if (navigator.standalone && was !== document.documentElement.dataset.theme) { try { sessionStorage.setItem('tr.back', '1'); } catch {} location.reload(); return; }      // the installed app paints the strip behind the clock only when it loads
   render(true); };
 SHEETS.goal = k => { const g = GOALS.find(x => x[0] === k); return { title: g[1], html: `${stepper('g_v', setting(k), g[3], g[2])}<p class="hint" style="text-align:center">${g[2]}</p>`, foot: `<button class="btn" data-a="savegoal" data-v="${k}">Save</button>` }; };
-ACT.savegoal = d => { const v = +numText($('#g_v').value, d.v.startsWith('kcal')); if (!(v > 0)) return toast('Write a number'); setSetting(d.v, v); closeSheet(); render(true); };
+ACT.savegoal = d => { const v = +numText($('#g_v').value, d.v.startsWith('kcal')); if (!(v > 0) && !(v === 0 && d.v === 'latency')) return toast('Write a number'); setSetting(d.v, v); closeSheet(); render(true); };
 SHEETS.connect = () => ({ title: 'Google Sheet', html: `<p class="hint" style="margin-top:0">The address and the key come from the script of your sheet. They stay on this phone.</p>${field('c_u', 'Script address', CONN.url, 'type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false" data-free')}${field('c_k', 'Key', CONN.key, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-free')}`, foot: `${connected() ? `<button class="btn bad" data-a="disconnect">Disconnect</button>` : ''}<button class="btn" data-a="connect">${connected() ? 'Save and sync' : 'Connect'}</button>` });
 ACT.connect = async (d, b) => { if (DEMO) return toast('Leave the example first'); const url = $('#c_u').value.trim(), key = $('#c_k').value.trim(); if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(url)) { $('#c_u').setAttribute('aria-invalid', 'true'); return toast('The address ends in /exec'); } if (!key) return toast('The key is missing'); const old = { ...CONN };
-  CONN = { url, key, lastSync: '', lastError: '' }; TABS.forEach(t => { for (const id in DB[t]) if (old.url !== url) (DIRTY[t] = DIRTY[t] || {})[id] = DB[t][id].updated || stamp(); }); saveLS('tr.cfg', CONN); saveLS(LS.dirty, DIRTY); b.disabled = true; b.textContent = 'Connecting'; while (syncing) await new Promise(r => setTimeout(r, 100)); await syncNow(false);
+  CONN = { url, key, lastSync: '', lastError: '' }; TABS.forEach(t => { for (const id in DB[t]) if (old.url !== url) { (DIRTY[t] = DIRTY[t] || {})[id] = DB[t][id].updated || stamp(); } }); saveLS('tr.cfg', CONN); saveLS(LS.dirty, DIRTY); saveLS(LS.part, PART); b.disabled = true; b.textContent = 'Connecting'; while (syncing) await new Promise(r => setTimeout(r, 100)); await syncNow(false);
   if (CONN.lastError) { b.disabled = false; b.textContent = 'Connect'; const m = CONN.lastError; CONN = old; saveLS('tr.cfg', CONN); syncBadge(); toast(m === 'Wrong key' ? 'That key is not right' : m); } else { closeSheet(); render(); toast('Connected');
     if (RM.on && old.url !== url) { const at = RM.at; pushOff(old).then(() => pushOn(at)).catch(() => toast('Turn the evening reminder on again')).then(() => { if (!sheetOn()) render(true); }); } } };
 ACT.disconnect = () => { pushOff(); CONN = { url: '', key: '', lastSync: '', lastError: '' }; saveLS('tr.cfg', CONN); pullShut(); closeSheet(); render(true); toast('Disconnected. The data stays on this phone'); };
@@ -1710,7 +2186,7 @@ ACT.export = () => { const f = new File([JSON.stringify({ app: 'training', versi
 ACT.pickfile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { if (i.files[0]) importText(await i.files[0].text()); }; i.click(); };
 function importText(t) {
   let j; try { j = JSON.parse(t); } catch { return toast('That file cannot be read'); } if (!j || j.app !== 'training' || typeof j.db !== 'object') return toast('That file is not from this app');
-  let n = 0; for (const tab of TABS) for (const [id, r] of Object.entries(j.db[tab] || {})) { if (!r || typeof r !== 'object') continue; const row = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === null || v === undefined ? '' : String(v)])), old = DB[tab][id]; if (old && String(old.updated || '') >= String(row.updated || '')) continue; touch(tab, { ...row, id, updated: row.updated || stamp() }); n++; }
+  let n = 0; for (const tab of TABS) for (const [id, r] of Object.entries(j.db[tab] || {})) { if (!r || typeof r !== 'object') continue; const row = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === null || v === undefined ? '' : String(v)])), old = DB[tab][id]; if (old && String(old.updated || '') >= String(row.updated || '')) continue; const x = { ...row, id, updated: row.updated || stamp() }; delete PART[partKey(tab, id)]; DB[tab][id] = x; (DIRTY[tab] = DIRTY[tab] || {})[id] = x.updated; M = null; dataSeen++; n++; }      // whole: the newest wins
   flush(); render(); toast(n ? `${N(n)} rows added` : 'Nothing new in that file'); return n;
 }
 SHEETS.erase = () => ({ title: 'Erase this phone', html: `<p>It deletes the data, the address and the key kept on this phone. ${connected() ? (pending() ? `<b>${plural(pending(), 'change')} not sent to the sheet yet will be lost.</b>` : 'Your sheet keeps everything.') : '<b>There is no sheet connected, so there is no other copy.</b> Save a file first.'}</p>`, foot: `<button class="btn sec" data-a="close">Cancel</button><button class="btn bad" data-a="erase">Erase</button>` });
@@ -1724,7 +2200,7 @@ function demoData() {
   add('races', { id: 'd:race', name: 'City Half Marathon', date: raceDay, km: '21.0975', goal: '88', result: '', note: '' });
   add('races', { id: 'd:old', name: 'Autumn 10K', date: addDays(start, -9), km: '10', goal: '41', result: '40.7', note: '' });
   const plan = buildPlan({ race: 'City Half Marathon', km: 21.0975, goal: 88, date: raceDay, start, now: 38, peak: 58, runs: 5, gym: 2, swim: true }); plan.sessions.forEach((s, i) => add('sessions', { id: 'd:s' + i, race: 'd:race', status: '', ord: '', ...s }));
-  let tired = 0; const habits = ['alcohol', 'late_meal', 'mobility', 'screens', 'late_caffeine'];
+  let tired = 0; let nap = 0;
   const act = (d, i, o) => add('activities', { id: `d:${d}:${i}`, date: d, source: 'garmin', name: '', km: '', pace: '', elev: '', cadence: '', te_a: '', te_an: '', power: '', z1: '', z2: '', z3: '', z4: '', z5: '', ...o });
   const run = (d, km, pace, hr, name, hard) => { const min = km * pace, z = hard ? [.12, .33, .2, .27, .08] : [.18, .66, .14, .02, 0]; act(d, 'r', { start: weekday(d) > 4 ? '09:40' : '07:35', type: 'running', name, km: r1(km, 100), min: r1(min), hr: r1(hr, 1), hr_max: r1(hr + (hard ? 24 : 14), 1), pace: r1(pace, 1000), elev: r1(km * 6 + g(0, 12), 1), cadence: r1(g(172, 2), 1), te_a: r1(hard ? 3.9 : 2.7), te_an: r1(hard ? 1.8 : .2), load: r1(min * (hard ? 3.5 : 1.95), 1), kcal: r1(km * 71, 1), power: r1(1250 / pace, 1), ...Object.fromEntries(z.map((s, i) => ['z' + (i + 1), r1(s * min)])) }); return min * (hard ? 2.9 : 1.45); };
   for (let i = 119; i >= 0; i--) {
@@ -1737,15 +2213,17 @@ function demoData() {
     else if (d < start && wd !== 4 && wd !== 0) load += run(d, wd === 6 ? 13 + (119 - i) * .02 : 6 + rnd() * 3, g(5.4, .1), g(142, 3), wd === 6 ? 'Long run' : 'Easy run');
     if (d === addDays(start, -9)) load += run(d, 10.02, 4.07, 172, 'Autumn 10K', true);
     tired = tired * .6 + load * .66; for (const a of Object.values(db.activities)) if (a.date === d) kc += +a.kcal;
-    const hour = new Date().getHours(), part = now ? clamp(hour / 24, .3, 1) : 1, row = { id: d, hrv: r1(hrv, 1), rhr: r1(rhr, 1), sleep_h: r1(h, 100), sleep_score: r1(clamp(h * 11, 30, 98), 1), deep_h: r1(deep, 100), rem_h: r1(rem, 100), light_h: r1(h - deep - rem, 100), awake_h: r1(aw, 100), bed: hm(bed), wake: hm(bed + (h + aw) * 60), resp: r1(g(14.1, .25) + (ya.alcohol ? .5 : 0)), spo2: r1(g(96, .6), 1), skin_temp: r1(g(0, .18)), stress: r1(str, 1), stress_sleep: r1(clamp(g(16, 3) + hit, 6, 50), 1), bb_high: r1(clamp(hrv * 1.1 + 8, 40, 100), 1), bb_low: r1(g(18, 5), 1), kcal_total: r1((1780 + g(430, 70)) * part + kc, 1), kcal_active: r1(g(430, 70) * part + kc, 1), steps: r1((6200 + g(0, 1300)) * part + kc * 12, 1), weight: '', fat: '', vo2: String(Math.round(55 + (119 - i) / 60)) };
+    const hour = localDay(Date.now()) === T ? new Date().getHours() : 24, part = now ? clamp(hour / 24, .3, 1) : 1, row = { id: d, hrv: r1(hrv, 1), rhr: r1(rhr, 1), sleep_h: r1(h, 100), sleep_score: r1(clamp(h * 11, 30, 98), 1), deep_h: r1(deep, 100), rem_h: r1(rem, 100), light_h: r1(h - deep - rem, 100), awake_h: r1(aw, 100), bed: hm(bed), wake: hm(bed + (h + aw) * 60), resp: r1(g(14.1, .25) + (ya.alcohol ? .5 : 0)), spo2: r1(g(96, .6), 1), skin_temp: r1(g(0, .18)), stress: r1(str, 1), stress_sleep: r1(clamp(g(16, 3) + hit, 6, 50), 1), bb_high: r1(clamp(hrv * 1.1 + 8, 40, 100), 1), bb_low: r1(g(18, 5), 1), kcal_total: r1((1780 + g(430, 70)) * part + kc, 1), kcal_active: r1(g(430, 70) * part + kc, 1), steps: r1((6200 + g(0, 1300)) * part + kc * 12, 1), weight: '', fat: '', vo2: String(Math.round(55 + (119 - i) / 60)), naps_h: '0', wakes: r1(clamp(g(2, 1), 0, 6), 1), hr_sleep: r1(rhr + 5 + g(0, .7), 1) };
+    nap = !now && rnd() < .15 ? clamp(g(.45, .1), .25, .8) : 0; row.naps_h = r1(nap, 100); const mins = Math.round(now && hour < 24 ? Math.max(30, (hour - 7) * 60) : (24 - h - aw) * 60), sport = Object.values(db.activities).filter(a => a.date === d).reduce((s, a) => s + +a.min, 0), seen = mins * .93 - sport, hi_ = clamp(str / 260 + g(0, .015), .01, .3), md = clamp(str / 130 + g(0, .03), .03, .4), lw = clamp(g(.33, .03), .2, .45), sh = [1 - hi_ - md - lw, lw, md, hi_], night = (h + aw) * 60, bad = clamp((hit + g(3, 2)) / 100, 0, .35);
+    row.st_wake = [...sh.map(x => Math.round(x * seen)), Math.round(mins * .07), Math.round(sport)].join(','); row.st_sleep = [(1 - bad) * .86, (1 - bad) * .14, bad * .8, bad * .2].map(x => Math.round(x * night * .97)).concat(Math.round(night * .03)).join(','); row.hr_life = `${r1(clamp(g(9, 6), 0, 45) * part)},${Math.round(1400 * part)}`;
     if (i < 14) { const as = Object.values(db.activities).filter(a => a.date === d), wake = (bed + (h + aw) * 60) % 1440 / 60, hr = [], sl = []; for (let q = 0; q < 96; q++) { const t = q / 4; if (now && t > hour + .5) { hr.push(''); continue; } const a = as.find(a => t >= +a.start.slice(0, 2) + a.start.slice(3) / 60 - .1 && t <= +a.start.slice(0, 2) + a.start.slice(3) / 60 + a.min / 60); hr.push(Math.round(a ? +a.hr + g(0, 5) : t < wake || t > 23.3 ? rhr + 4 + g(0, 2) : rhr + 22 + 7 * Math.sin(t) + g(0, 4))); } for (let q = 0; q < 48; q++) { const t = q / 2; if (now && t > hour) { sl.push(''); continue; } sl.push(Math.round(clamp(t < wake || t > 23.3 ? 14 + g(0, 4) : 34 + 14 * Math.sin(t / 2.1) + g(0, 8), 4, 92))); } row.hr_line = hr.join(','); row.stress_line = sl.join(','); }
     add('days', row);
-    if (!now) add('journal', { id: d, answers: JSON.stringify({ alcohol: alc, late_meal: late, mobility: mob, screens: rnd() < .4 ? 1 : 0 }), feel: String(Math.round(clamp(g(3.6, .7), 1, 5))), pain: '', text: '' });
+    if (!now) add('journal', { id: d, answers: JSON.stringify({ alcohol: alc, late_meal: late, night_out: alc && rnd() < .6 ? 1 : 0, mobility: mob, screens: rnd() < .4 ? 1 : 0 }), morning: String(Math.round(clamp(2.2 + (hrv - 60) / 14 + g(0, .5), 1, 5))), feel: String(Math.round(clamp(g(3.6, .7), 1, 5))), pain: '', text: '' });
     if (wd === 0) add('body', { id: d, weight: r1(70.8 - (119 - i) * .008 + g(0, .3)), fat: r1(14.6 - (119 - i) * .006 + g(0, .2)), waist: '' });
   }
   const F = [['Oats, milk and banana', 'bowl', 430, 18, 68, 9, 1], ['Greek yogurt and berries', 'bowl', 210, 20, 22, 4, 1], ['Eggs on toast', '2 eggs', 340, 20, 28, 16, 1], ['Chicken, rice and salad', 'plate', 680, 48, 78, 17, 1], ['Salmon, potatoes and greens', 'plate', 640, 42, 52, 27, 0], ['Lentil stew', 'bowl', 520, 28, 72, 12, 0], ['Pasta with tuna', 'plate', 720, 41, 96, 17, 0], ['Whey protein', 'scoop', 120, 25, 3, 2, 1], ['Banana', 'piece', 105, 1, 27, 0, 0], ['Nuts', 'handful', 180, 6, 6, 16, 0], ['Olive oil', 'spoon', 120, 0, 0, 14, 0], ['Bread', 'slice', 95, 4, 18, 1, 0]];
   F.forEach(([name, unit, kcal, protein, carbs, fat, star], i) => add('foods', { id: 'd:f' + i, name, unit, kcal: String(kcal), protein: String(protein), carbs: String(carbs), fat: String(fat), star: star ? '1' : '' }));
-  for (let i = 45; i >= 0; i--) { const d = addDays(T, -i), menu = [['breakfast', i % 3 === 1 ? 2 : 0], ['breakfast', 7], ['lunch', [3, 5, 6][i % 3]], ['snack', i % 2 ? 1 : 8], ['snack', 9], ['dinner', [4, 3, 6][i % 3]], ['dinner', 1], ['dinner', 11]], hour = new Date().getHours(); menu.filter(x => i || (x[0] === 'breakfast') || (x[0] === 'lunch' && hour >= 13)).forEach(([meal_, k], n) => { const f = F[k]; add('food', { id: `d:e${i}:${n}`, date: d, meal: meal_, what: f[0], qty: '1', unit: f[1], kcal: String(f[2]), protein: String(f[3]), carbs: String(f[4]), fat: String(f[5]), food: 'd:f' + k }); }); }
+  for (let i = 45; i >= 0; i--) { const d = addDays(T, -i), menu = [['breakfast', i % 3 === 1 ? 2 : 0], ['breakfast', 7], ['lunch', [3, 5, 6][i % 3]], ['snack', i % 2 ? 1 : 8], ['snack', 9], ['dinner', [4, 3, 6][i % 3]], ['dinner', 1], ['dinner', 11]], hour = localDay(Date.now()) === T ? new Date().getHours() : 24; menu.filter(x => i || (x[0] === 'breakfast') || (x[0] === 'lunch' && hour >= 13)).forEach(([meal_, k], n) => { const f = F[k]; add('food', { id: `d:e${i}:${n}`, date: d, meal: meal_, what: f[0], qty: '1', unit: f[1], kcal: String(f[2]), protein: String(f[3]), carbs: String(f[4]), fat: String(f[5]), food: 'd:f' + k }); }); }
   return db;
 }
 
