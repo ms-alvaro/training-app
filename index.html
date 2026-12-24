@@ -240,7 +240,7 @@ textarea{min-height:76px;resize:vertical;display:block;field-sizing:content}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .two>*,.three>*{min-width:0}
 .three.day{grid-template-columns:1.5fr 1fr 1fr}
-.hint{font-size:13px;color:var(--muted);margin:8px 0 0;text-wrap:pretty}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0;text-wrap:pretty}.hint.bd{color:var(--bad)}
 .err{color:var(--bad)}
 .stp{display:flex;align-items:center;background:var(--card2);border-radius:var(--rc);height:44px}
 .stp button{width:44px;height:44px;display:grid;place-items:center;flex:none}
@@ -257,6 +257,8 @@ textarea{min-height:76px;resize:vertical;display:block;field-sizing:content}
 .shot.busy img{animation:wait 1.4s ease-in-out infinite alternate}@keyframes wait{to{opacity:.35}}
 .shot p{margin:0;font-weight:600;text-wrap:pretty}.shot p.hint{font-weight:400;margin-top:6px}
 .shot b{display:block;font-size:34px;line-height:38px}.shot b small{font-size:15px;margin-left:3px}.shot b~span{display:block;font-size:13px;line-height:19px;color:var(--muted)}
+.shot.words{grid-template-columns:1fr}.shot.words:not(.busy) #ph_t{display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center}.shot.words #ph_t b{grid-row:span 3}
+.said{padding:12px;border-radius:var(--rc);background:var(--card2);overflow-wrap:anywhere;white-space:pre-line}.shot p.said{font-weight:400}.shot.busy .said{animation:wait 1.4s ease-in-out infinite alternate}
 .plate .stp{width:142px;flex:none}.plate .u{margin-left:-6px;color:var(--muted);font-size:13px}
 .empty{padding:18px 6px;text-align:center;color:var(--muted);text-wrap:pretty}
 .empty .btn{width:auto;margin:14px auto 0;display:inline-flex}
@@ -907,7 +909,7 @@ function fitRace(list, r) {
 /* ------------------------------------------------------------------ store
    Everything lives on the phone (works offline) and is shared through a Google Sheet (apps-script/Code.gs).
    See src/CONTRACT.md for the tables. */
-const APP_VERSION = '2026.12.24-2';   // raise it together with the cache name in sw.js
+const APP_VERSION = '2026.12.24-3';   // raise it together with the cache name in sw.js
 const TABS = ['days', 'activities', 'body', 'food', 'foods', 'races', 'sessions', 'journal', 'settings', 'scores'];
 const DEMO = (() => { try { return sessionStorage.getItem('tr.demo') === '1' || location.hash === '#demo'; } catch { return false; } })();
 if (DEMO) try { sessionStorage.setItem('tr.demo', '1'); } catch {}
@@ -1435,7 +1437,7 @@ SHEETS.dashboard = () => { const on = setting('dashboard'), keys = ['hrv', 'rhr'
 ACT.dash = d => { const on = setting('dashboard'); setSetting('dashboard', on.includes(d.v) ? on.filter(k => k !== d.v) : [...on, d.v]); refreshSheet(); render(true); };
 
 /* the round button */
-SHEETS.add = () => ({ title: 'Add', html: `<div class="list">${[['addfood', 'food', 'Food', 'From your list or new'], ['photo', 'camera', 'Photo of a meal', 'Calories and macros, estimated'], ['journal', 'note', 'Journal', 'Feel, pain and habits of the day'], ['body', 'scale', 'Weight and waist', ''], ['session', 'train', 'Planned session', ''], ['activity', 'bolt', 'Activity without the watch', '']].map(([s, i, t, sub]) => `<button class="row" data-a="${s === 'addfood' || s === 'photo' ? s : 'sheet'}" data-s="${s}"><span class="ic">${ico(i)}</span><span class="g"><span class="t">${t}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${go_}</button>`).join('')}</div>${isToday() ? '' : `<p class="hint">It will be saved on ${esc(longDay(day))}.</p>`}` });
+SHEETS.add = () => ({ title: 'Add', html: `<div class="list">${[['addfood', 'food', 'Food', 'From your list or new'], ['photo', 'camera', 'Photo of a meal', 'Calories and macros, estimated'], ['write', 'edit', 'Describe a meal', 'No photo? Write what you had'], ['journal', 'note', 'Journal', 'Feel, pain and habits of the day'], ['body', 'scale', 'Weight and waist', ''], ['session', 'train', 'Planned session', ''], ['activity', 'bolt', 'Activity without the watch', '']].map(([s, i, t, sub]) => `<button class="row" data-a="${['addfood', 'photo', 'write'].includes(s) ? s : 'sheet'}" data-s="${s}"><span class="ic">${ico(i)}</span><span class="g"><span class="t">${t}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${go_}</button>`).join('')}</div>${isToday() ? '' : `<p class="hint">It will be saved on ${esc(longDay(day))}.</p>`}` });
 
 /* ------------------------------------------------------------------ deep dives */
 const big = (n, u, share, col, tg) => `<span class="ring">${ring(share, col, tg)}<span class="n">${n}<small>${u}</small></span></span>`;
@@ -1774,8 +1776,8 @@ const pickRow = f => { const mine = metrics().foodOn(day).filter(x => x.meal ===
   return `<div class="row"><button class="g open" data-a="plusfood" data-v="${esc(f.id)}" data-n="1"><span class="t">${esc(f.name)}</span><span class="s">${N(f.kcal)} kcal${n0(f.protein) ? ` · ${N(f.protein)} g protein` : ''}${f.unit ? ` · ${esc(f.unit)}` : ''}</span></button>${n ? `<span class="stp" style="z-index:1"><button data-a="plusfood" data-v="${esc(f.id)}" data-n="-1" aria-label="One less">${ico('minus')}</button><b class="num" aria-live="polite">${N1(n)}</b><button data-a="plusfood" data-v="${esc(f.id)}" data-n="1" aria-label="One more">${ico('plus')}</button></span>` : `<span class="ib" style="margin-right:-10px" aria-hidden="true">${ico('plus')}</span>`}</div>`; };
 SHEETS.addfood = v => { if (v) meal = v; if (!order) order = myFoods('').map(f => f.id);
   const e = metrics().foodOn(day).filter(f => f.meal === meal).reduce((a, f) => a + n0(f.kcal), 0);
-  return { title: `Food, ${dayName(day)}`, tall: true, html: `${segs('meal', MEALS, meal)}<div class="srch"><input id="q" data-free type="search" placeholder="Search your foods" aria-label="Search your foods" value="${esc(find)}" autocomplete="off"><button class="ib" data-a="photo" aria-label="Photo of the meal">${ico('camera')}</button></div><div class="list" id="found">${foundList()}</div>`, foot: `<button class="btn sec" data-a="sheet" data-s="newfood">New food</button><button class="btn" data-a="close">${e ? `Done, ${N(e)} kcal` : 'Done'}</button>` }; };
-const foundList = () => { const at = id => { const i = order ? order.indexOf(id) : -1; return i < 0 ? -1 : i; }, xs = myFoods(find).sort((a, b) => at(a.id) - at(b.id)); return xs.slice(0, 60).map(pickRow).join('') || `<p class="empty">${find ? 'Not in your list yet. Add it as a new food.' : 'Your list is empty. Add your first food.'}</p>`; };
+  return { title: `Food, ${dayName(day)}`, tall: true, html: `${segs('meal', MEALS, meal)}<div class="srch"><input id="q" data-free type="search" placeholder="Search your foods" aria-label="Search your foods" value="${esc(find)}" autocomplete="off"><button class="ib" data-a="photo" aria-label="Photo of the meal">${ico('camera')}</button><button class="ib" data-a="write" aria-label="Describe the meal">${ico('edit')}</button></div><div class="list" id="found">${foundList()}</div>`, foot: `<button class="btn sec" data-a="sheet" data-s="newfood">New food</button><button class="btn" data-a="close">${e ? `Done, ${N(e)} kcal` : 'Done'}</button>` }; };
+const foundList = () => { const at = id => { const i = order ? order.indexOf(id) : -1; return i < 0 ? -1 : i; }, xs = myFoods(find).sort((a, b) => at(a.id) - at(b.id)); return xs.slice(0, 60).map(pickRow).join('') || (find.trim() ? '<div class="empty">Not in your list yet. Add it as a new food, or let Claude work it out.<br><button class="btn sec" data-a="write">Estimate with Claude</button></div>' : '<p class="empty">Your list is empty. Add your first food.</p>'); };
 document.addEventListener('input', e => { if (e.target.id === 'q') { find = e.target.value; $('#found').innerHTML = foundList(); } });
 ACT.meal = d => { meal = d.v; shArg = d.v; find = ''; order = null; refreshSheet(); };
 ACT.plusfood = d => {
@@ -1805,11 +1807,19 @@ ACT.itemmeal = (d, b) => { b.parentNode.querySelectorAll('button').forEach(x => 
 ACT.saveitem = d => { const v = readM('i_'), q = numText($('#i_q').value); if (!v.kcal || !(+q > 0)) return toast('Check the amount and the calories'); put('food', { id: d.v, meal: $('#sheet .seg .on').dataset.v, qty: q, ...v }); closeSheet(); render(true); };
 ACT.delitem = d => { closeSheet(); removeRow('food', d.v, 'Food'); render(true); };
 
-/* ------------------------------------------------------------------ photo of a meal
+/* ------------------------------------------------------------------ a meal read by Claude: from a photo, or told in words
    The camera opens from the app. The photo is made small and goes through the script of the sheet to Claude
-   (apps-script/Photo.gs), which answers with what is on the plate. It lives in memory while this sheet is open:
-   it is never written on the phone nor in the spreadsheet. */
-let ph = null;                          // {img, state: 'busy' | 'ok' | 'err', msg, items, hint, note, set: grams changed by hand, by name, n: the last request}
+   (apps-script/Photo.gs), which answers with what is on the plate. Words go the same way. Both live in memory while
+   this sheet is open: they are never written on the phone nor in the spreadsheet. */
+let ph = null;                          // {img: '' when it is told in words, text, state: 'new' | 'busy' | 'ok' | 'err', msg, items, hint, note, set: grams changed by hand, by name, from: the words this list answers to and then those that could not be asked, n: the last request, at: when}
+const newPh = o => ({ img: '', text: '', state: 'busy', msg: '', items: [], hint: '', note: '', set: {}, from: [], n: 0, ...o });
+/** Without a photo: you write what you had. What you were looking for in your list is already there. */
+ACT.write = () => {
+  if (DEMO) return toast('The example cannot ask Claude');
+  if (!connected()) return toast('Connect your sheet first, in Settings');
+  const list = sheetOn() && shName === 'addfood'; if (!list) meal = mealNow();
+  ph = newPh({ text: list ? find.trim() : '', state: 'new' }); openSheet('photo'); $('#sheet').scrollTop = 0; const w = $('#ph_w'); w.focus({ preventScroll: true }); w.setSelectionRange(w.value.length, w.value.length);
+};
 ACT.photo = () => {
   if (DEMO) return toast('The example cannot read photos');
   if (!connected()) return toast('Connect your sheet first, in Settings');
@@ -1821,7 +1831,7 @@ ACT.photo = () => {
 };
 async function takePhoto(file) {
   let img; try { img = await smallPhoto(file); } catch { return toast('That photo could not be opened'); }
-  ph = { img, state: 'busy', msg: '', items: [], hint: '', note: '', set: {}, n: 0 }; openSheet('photo'); $('#sheet').scrollTop = 0; askPhoto();
+  ph = newPh({ img }); openSheet('photo'); $('#sheet').scrollTop = 0; askPhoto();
 }
 /** The photo at most 1344 px long, drawn again: that also leaves out where and when it was taken. */
 const smallPhoto = file => new Promise((ok, no) => {
@@ -1830,33 +1840,54 @@ const smallPhoto = file => new Promise((ok, no) => {
   im.onerror = () => end(no); im.src = u;
 });
 async function askPhoto() {
-  const me = ph, n = ++me.n; me.state = 'busy'; refreshSheet();
+  const me = ph, n = ++me.n, said = phSaid(); me.state = 'busy'; me.at = Date.now(); refreshSheet();
   try {          // what was put right by hand goes with the note: the new estimate starts from it
     const note = [me.note.trim(), ...Object.entries(me.set).map(([k, g]) => g ? `${k}: ${g} g` : `No ${k}`)].filter(Boolean).join('. ');
-    const { photo } = await askScript({ photo: { image: me.img.split(',')[1], note } }, 120000); if (me.n !== n) return;
-    const items = (photo.items || []).map(x => ({ name: String(x.name), g: +x.g, g0: +x.g, kcal: n0(x.kcal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat) })).filter(x => x.g0 > 0);
-    if (!items.length) throw new Error(photo.hint || 'No food in that photo');
-    me.items = items; me.hint = String(photo.hint || ''); me.state = 'ok';
-  } catch (e) { if (me.n !== n) return; me.state = 'err'; me.msg = e.message; }
+    const j = await askScript(me.img ? { photo: { image: me.img.split(',')[1], note } } : { meal: { text: said, note } }, 120000), got = me.img ? j.photo : j.meal; if (me.n !== n) return;
+    const items = (got.items || []).map(x => ({ name: String(x.name), g: +x.g, g0: +x.g, kcal: n0(x.kcal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat) })).filter(x => x.g0 > 0);
+    if (!items.length) throw new Error(got.hint || `No food in that ${me.img ? 'photo' : 'text'}`);
+    me.items = items; me.hint = String(got.hint || ''); me.state = 'ok'; me.from = [said];
+  } catch (e) { if (me.n !== n) return; me.state = 'err'; me.msg = e.message; me.from.push(said); }          // it could not be: what there was can still be added
   if (ph === me) refreshSheet();
 }
+const phSaid = () => (ph.img ? ph.note : ph.text).trim();
+/** The two buttons: [action, text] of the main one and of the one under the words. When the words have changed since this
+    list came, the main one asks again; if that could not be, the list can still be added, but never from the same place:
+    a second tap on "Estimate again" must not save it. */
+const phDoes = () => { const said = phSaid(), add = `Add ${N(phTotal().kcal)} kcal`, ask = ['photoagain', 'Estimate again'];
+  return (!ph.img && !said) || said === ph.from[0] ? [['savephoto', add], ask] : [ask, ph.from.includes(said) ? ['savephoto', `${add} as it was`] : ['', '']]; };
+const phAdd = () => { const [a, t] = phDoes()[0]; return `<button class="btn" data-a="${a}" id="ph_b">${t}</button>`; };
+const phAgain = () => { const [a, t] = phDoes()[1]; return `<button class="btn sec" style="margin-top:10px;visibility:${a ? '' : 'hidden'}" data-a="${a}" id="ph_a">${t || '&nbsp;'}</button>`; };
+/** The same buttons, changed where they are: a finger may be on one, and the box being written must not move. */
+const phMain = () => { if (!$('#ph_b')) return; phDoes().forEach(([a, t], i) => { const b = $(i ? '#ph_a' : '#ph_b'); b.dataset.a = a; b.textContent = t || '\u00a0'; b.style.visibility = a ? '' : 'hidden'; }); };
 const atG = x => Object.fromEntries(['kcal', 'protein', 'carbs', 'fat'].map(k => [k, Math.round(x[k] * x.g / x.g0 * (k === 'kcal' ? 1 : 10)) / (k === 'kcal' ? 1 : 10)]));
 const phTotal = () => ph.items.map(atG).reduce((a, x) => { for (const k in a) a[k] += x[k]; return a; }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
 const phSum = () => { const t = phTotal(); return `<b class="num">${N(t.kcal)}<small>kcal</small></b><span>${N(t.protein)} g protein</span><span>${N(t.carbs)} g carbs</span><span>${N(t.fat)} g fat</span>`; };
 const phLine = x => { const a = atG(x); return x.g ? `${N(a.kcal)} kcal${Math.round(a.protein) ? ` · ${N(a.protein)} g protein` : ''}` : 'Left out'; };
-SHEETS.photo = () => { const s = ph.state, has_ = ph.items.length && s !== 'busy';
+const phPlate = s => `${s === 'err' ? `<p class="hint bd">${esc(ph.msg)}</p>` : ''}<div class="list plate">${ph.items.map((x, i) => `<div class="row"><span class="g"><span class="t">${esc(x.name)}</span><span class="s" id="ph_s${i}">${phLine(x)}</span></span>${stepper('ph_' + i, x.g, x.g0 < 40 ? 5 : 10, `Grams of ${x.name}`)}<span class="u">g</span></div>`).join('')}</div>`;
+const phWords = () => `<label class="f" for="ph_w">What you had</label><textarea id="ph_w" maxlength="600" placeholder="Two fried eggs, toast with oil and a coffee with milk">${esc(ph.text)}</textarea>`;
+/** The same sheet for both. In words, what you wrote takes the place of the photo and can be changed to ask again. */
+SHEETS.photo = () => { const s = ph.state, has_ = ph.items.length && s !== 'busy'; if (!ph.img) return wordsSheet(s, has_);
   return { title: `Photo of a meal, ${dayName(day)}`, tall: true, html: `${segs('phmeal', MEALS, meal)}
   <div class="shot ${has_ ? '' : s}"><img src="${ph.img}" alt="Your photo"><div id="ph_t" role="status">${s === 'busy' ? '<p>Working out what is on the plate</p><p class="hint">Claude reads the photo. Neither the app nor your sheet saves it.</p>' : has_ ? phSum() : `<p>${esc(ph.msg)}</p>`}</div></div>
-  ${has_ ? `${s === 'err' ? `<p class="hint bd">${esc(ph.msg)}</p>` : ''}<div class="list plate">${ph.items.map((x, i) => `<div class="row"><span class="g"><span class="t">${esc(x.name)}</span><span class="s" id="ph_s${i}">${phLine(x)}</span></span>${stepper('ph_' + i, x.g, x.g0 < 40 ? 5 : 10, `Grams of ${x.name}`)}<span class="u">g</span></div>`).join('')}</div>
+  ${has_ ? `${phPlate(s)}
   <p class="hint">${ph.hint ? esc(ph.hint) + ' ' : ''}With one photo, the total is often a quarter off.</p>
-  ${field('ph_n', 'What the photo does not show', ph.note, 'placeholder="Two spoons of oil, 200 g of rice…" maxlength="300" autocomplete="off" data-free')}<button class="btn sec" style="margin-top:10px" data-a="photoagain">Estimate again</button>` : ''}`,
-  foot: s === 'busy' ? `<button class="btn sec" data-a="${ph.items.length ? 'photoback' : 'close'}">Cancel</button>` : `<button class="btn sec" data-a="photo">${ico('camera')}Retake</button>${has_ ? `<button class="btn" data-a="savephoto" id="ph_b">Add ${N(phTotal().kcal)} kcal</button>` : '<button class="btn" data-a="photoagain">Try again</button>'}` }; };
+  ${field('ph_n', 'What the photo does not show', ph.note, 'placeholder="Two spoons of oil, 200 g of rice…" maxlength="300" autocomplete="off" data-free')}${phAgain()}` : ''}`,
+  foot: s === 'busy' ? `<button class="btn sec" data-a="${ph.items.length ? 'photoback' : 'close'}">Cancel</button>` : `<button class="btn sec" data-a="photo">${ico('camera')}Retake</button>${has_ ? phAdd() : '<button class="btn" data-a="photoagain">Try again</button>'}` }; };
+const wordsSheet = (s, has_) => ({ title: `Describe a meal, ${dayName(day)}`, tall: true, html: `${segs('phmeal', MEALS, meal)}
+  ${s === 'busy' ? `<div class="shot words busy"><p class="said">${esc(ph.text)}</p><div id="ph_t" role="status"><p>Working out the calories</p><p class="hint">Claude reads your text. Neither the app nor your sheet saves it.</p></div></div>`
+    : has_ ? `<div class="shot words"><div id="ph_t" role="status">${phSum()}</div></div>${phPlate(s)}
+  <p class="hint">${ph.hint ? esc(ph.hint) + ' ' : ''}The more amounts you write, the closer it gets.</p>
+  ${phWords()}${phAgain()}`
+    : `${phWords()}<p class="hint ${s === 'err' ? 'bd' : ''}" id="ph_t" role="status">${s === 'err' ? esc(ph.msg) : 'In any language. Amounts help: 200 g of rice, a big plate, half a pizza.'}</p>`}`,
+  foot: s === 'busy' ? '<button class="btn sec" data-a="photoback">Cancel</button>' : has_ ? phAdd() : `<button class="btn" data-a="photoagain">${s === 'err' ? 'Try again' : 'Estimate calories'}</button>` });
 ACT.phmeal = d => { meal = d.v; refreshSheet(); };
-ACT.photoback = () => { ph.n++; ph.state = 'ok'; refreshSheet(); };          // back to the estimate that was there
-ACT.photoagain = () => { if (navigator.onLine === false) return toast('No connection'); askPhoto(); };
-document.addEventListener('input', e => { if (!ph) return; if (e.target.id === 'ph_n') { ph.note = e.target.value; return; }
+ACT.photoback = () => { if (Date.now() - ph.at < 600) return; ph.n++; ph.from.splice(1); ph.state = ph.items.length ? 'ok' : 'new'; refreshSheet(); };          // back to the estimate that was there, or to what you were writing. Not with the second tap of a double one on Estimate
+ACT.photoagain = () => { if (!ph.img && !ph.text.trim()) { $('#ph_w').setAttribute('aria-invalid', 'true'); $('#ph_w').focus(); return toast('Write what you had first'); } if (navigator.onLine === false) { ph.from.push(phSaid()); phMain(); return toast('No connection'); } askPhoto(); };
+document.addEventListener('input', e => { if (!ph) return;
+  if (e.target.id === 'ph_n') { ph.note = e.target.value; return phMain(); } if (e.target.id === 'ph_w') { ph.text = e.target.value; e.target.removeAttribute('aria-invalid'); return phMain(); }
   const m = /^ph_(\d+)$/.exec(e.target.id); if (!m) return; const x = ph.items[m[1]]; x.g = ph.set[x.name] = Math.min(5000, Math.max(0, +numText(e.target.value) || 0));
-  $('#ph_s' + m[1]).textContent = phLine(x); $('#ph_t').innerHTML = phSum(); $('#ph_b').textContent = `Add ${N(phTotal().kcal)} kcal`; });
+  $('#ph_s' + m[1]).textContent = phLine(x); $('#ph_t').innerHTML = phSum(); phMain(); });
 ACT.savephoto = () => { const rows = ph.items.filter(x => x.g > 0).map(x => ({ id: newId(), date: day, meal, what: x.name, qty: String(x.g), unit: 'g', ...Object.fromEntries(Object.entries(atG(x)).map(([k, v]) => [k, String(v)])), food: '', deleted: '' }));
   if (!rows.length) return toast('Nothing to add'); closeSheet(); copied(rows, 'Added'); };
 
@@ -2096,7 +2127,7 @@ ACT.remindtest = async (d, b) => { b.disabled = true; try { await askScript({ pu
 function openJournal(d) {
   if (sheetOn()) {
     if (jr && jr.day === d) return;                                     // it is open already
-    if (ph || jr || [...document.querySelectorAll('#sheet input,#sheet textarea')].some(i => i.value !== i.defaultValue)) return toast('Something is not saved yet', 'Open journal', () => { closeSheet(); openJournal(d); });
+    if (ph && (ph.img || ph.text.trim() || ph.items.length) || jr || [...document.querySelectorAll('#sheet input,#sheet textarea')].some(i => i.value !== i.defaultValue)) return toast('Something is not saved yet', 'Open journal', () => { closeSheet(); openJournal(d); });
     closeSheet();
   }
   render(true); day = /^\d{4}-\d\d-\d\d$/.test(d || '') && d <= today() ? d : today(); render(true); openSheet('journal');          // drawn first: if the date has changed, that is when the page moves on
@@ -2245,7 +2276,7 @@ async function freshen() {
 addEventListener('scroll', headerStuck, { passive: true });
 let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (!sheetOn()) render(true); } });
 addEventListener('online', () => scheduleSync(300));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (today() !== lastToday) { if (sheetOn() && ['addfood', 'newfood', 'add', 'body', 'pickday'].includes(shName) && day === lastToday) { closeSheet(); toast('It is a new day'); } if (!sheetOn()) render(true); } if (connected() && (pending() || Date.now() - Date.parse(CONN.lastSync || 0) > 6e4)) freshen(); keepPush(); } else if (pending()) syncNow(false); });          // on leaving: what was just written goes now, the phone may stop the app
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (today() !== lastToday) { if (sheetOn() && (['addfood', 'newfood', 'add', 'body', 'pickday'].includes(shName) || (shName === 'photo' && !ph.img && !ph.text.trim() && !ph.items.length)) && day === lastToday) { closeSheet(); toast('It is a new day'); } else if (sheetOn() && shName === 'photo') $('#sh_t').textContent = SHEETS.photo().title; if (!sheetOn()) render(true); } if (connected() && (pending() || Date.now() - Date.parse(CONN.lastSync || 0) > 6e4)) freshen(); keepPush(); } else if (pending()) syncNow(false); });          // on leaving: what was just written goes now, the phone may stop the app
 setInterval(() => { if (document.visibilityState === 'visible' && connected()) syncNow(false); }, 6e5);
 render(); try { if (sessionStorage.getItem('tr.back')) { sessionStorage.removeItem('tr.back'); go('settings'); } } catch {}
 fromNotice(); freshen(); keepPush();
